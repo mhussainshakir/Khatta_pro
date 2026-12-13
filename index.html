@@ -232,7 +232,8 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 /* ---------- bill maker ---------- */
 .bill-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:14px;align-items:start}
 .bill-lines{display:flex;flex-direction:column;gap:8px}
-.bill-line{display:grid;grid-template-columns:minmax(110px,1.6fr) minmax(65px,.7fr) minmax(75px,.8fr) auto;gap:7px;align-items:end;padding:9px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm)}
+.bill-line{display:grid;grid-template-columns:minmax(110px,1.6fr) minmax(62px,.65fr) minmax(75px,.8fr) minmax(80px,.9fr) auto;gap:7px;align-items:end;padding:9px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm)}
+.bill-line .bl-amount{font-weight:800;text-align:right}
  .bill-total{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
  .bill-total span{font-family:'Noto Nastaliq Urdu',var(--font);line-height:1.7}
 .bill-history-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 12px;border-bottom:1px solid var(--line)}
@@ -240,8 +241,8 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 .bill-history-row .bill-meta{flex:1;min-width:0}
 .bill-history-row .bill-actions{display:flex;gap:6px;flex-wrap:wrap}
 #v-bills h1,#v-bills h2,#v-bills h3,#v-bills .lbl,#v-bills .btn,#v-bills .field,.bill-urdu{font-family:"Noto Nastaliq Urdu",var(--font);line-height:1.8}#v-bills .field::placeholder{font-family:"Noto Nastaliq Urdu",sans-serif;opacity:1}.bill-urdu{direction:rtl;text-align:right}
-@media(max-width:760px){.bill-grid{grid-template-columns:1fr}.bill-line{grid-template-columns:1fr 1fr}.bill-line .bill-item{grid-column:1/-1}}
-@media print{body *{visibility:hidden!important}#billPrintTicket,#billPrintTicket *{visibility:visible!important}#billPrintTicket{position:absolute!important;left:0!important;top:0!important;width:58mm!important;max-width:58mm!important;margin:0!important;padding:3mm!important;background:#fff!important;color:#000!important;font:10pt Arial,"Noto Nastaliq Urdu",sans-serif!important}#billPrintTicket table{width:100%;border-collapse:collapse;font-size:9pt}#billPrintTicket th,#billPrintTicket td{padding:2mm 0;border-bottom:1px dashed #000;text-align:right}#billPrintTicket .bill-center{text-align:center}#billPrintTicket .bill-rule{border-top:1px dashed #000;margin:2mm 0}#billPrintTicket .bill-ltr{direction:ltr;text-align:left}@page{size:58mm auto;margin:0}}
+@media(max-width:760px){.bill-grid{grid-template-columns:1fr}.bill-line{grid-template-columns:1fr 1fr}.bill-line .bill-item{grid-column:1/-1}.bill-line .bl-amount-wrap{min-width:0}}
+@media print{body *{visibility:hidden!important}#billPrintTicket,#billPrintTicket *{visibility:visible!important}#billPrintTicket{position:absolute!important;left:0!important;top:0!important;width:80mm!important;max-width:80mm!important;margin:0!important;padding:4mm!important;background:#fff!important;color:#000!important;font:10pt Arial,"Noto Nastaliq Urdu",sans-serif!important}#billPrintTicket table{width:100%;border-collapse:collapse;font-size:9pt}#billPrintTicket th,#billPrintTicket td{padding:2mm 1mm;border-bottom:1px dashed #000;text-align:right}#billPrintTicket .bill-center{text-align:center}#billPrintTicket .bill-rule{border-top:1px dashed #000;margin:2mm 0}#billPrintTicket .bill-ltr{direction:ltr;text-align:left}@page{size:80mm auto;margin:0}}
 
 /* ---------- pdf ---------- */
 .pdfm{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;overflow:auto;padding:10px;display:none}
@@ -1728,6 +1729,7 @@ function addBillLine(item = '', qty = 1, rate = '') {
   row.innerHTML = '<div class="bill-item"><label class="lbl">شے یا کام / Item or service</label><input class="field bl-item" placeholder="مثلاً فوٹو کاپی، کتاب، ٹرافی" value="' + esc(item) + '"></div>' +
     '<div><label class="lbl">تعداد / Qty</label><input class="field bl-qty" type="number" min="0.01" step="any" inputmode="decimal" value="' + esc(qty) + '" oninput="renderBillTotals()"></div>' +
     '<div><label class="lbl">فی قیمت / Rate</label><input class="field bl-rate" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(rate) + '" oninput="renderBillTotals()"></div>' +
+    '<div class="bl-amount-wrap"><label class="lbl">رقم / Amount</label><input class="field bl-amount" value="Rs. 0" readonly aria-label="Line amount"></div>' +
     '<button class="btn red sm" type="button" aria-label="Remove item" onclick="removeBillLine(' + id + ')">×</button>';
   $('billLines').appendChild(row); renderBillTotals();
 }
@@ -1736,6 +1738,8 @@ function collectBillLines() {
   return Array.from(document.querySelectorAll('.bill-line')).map(row => ({ item: row.querySelector('.bl-item').value.trim(), qty: num(row.querySelector('.bl-qty').value), rate: num(row.querySelector('.bl-rate').value) })).filter(line => line.item && line.qty > 0 && line.rate >= 0).map(line => ({ ...line, total: Math.round(line.qty * line.rate * 100) / 100 }));
 }
 function renderBillTotals() {
+  const rows = Array.from(document.querySelectorAll('.bill-line'));
+  rows.forEach(row => { const qty = num(row.querySelector('.bl-qty').value), rate = num(row.querySelector('.bl-rate').value); row.querySelector('.bl-amount').value = money(Math.round(qty * rate * 100) / 100); });
   const lines = collectBillLines(), total = lines.reduce((sum, line) => sum + line.total, 0), paid = Math.max(0, num($('billPaid').value));
   $('billTotals').innerHTML = '<div class="bill-total"><span>کل رقم / Total</span><b>' + money(total) + '</b></div><div class="bill-total"><span>وصول / Paid</span><b>' + money(paid) + '</b></div><div class="bill-total"><span>باقی / Balance</span><b>' + money(Math.max(0, total - paid)) + '</b></div>';
 }
@@ -1763,12 +1767,29 @@ async function saveBill() {
 function renderBillHistory() {
   const box = $('billHistory'); if (!box) return;
   const query = ($('billSearch')?.value || '').trim().toLowerCase(), bills = (extra.bills || []).filter(bill => [bill.billNo, bill.customerName, bill.customerCode, bill.date].join(' ').toLowerCase().includes(query));
-  box.innerHTML = bills.length ? bills.map(bill => '<div class="bill-history-row"><div class="bill-meta"><b>بل نمبر / Bill #' + String(bill.billNo).padStart(5, '0') + ' · ' + esc(bill.customerName) + '</b><small class="muted" style="display:block">' + esc(fmtDate(bill.date)) + ' · ' + money(bill.total) + (bill.balance ? ' · باقی ' + money(bill.balance) : ' · ادا') + '</small></div><div class="bill-actions"><button class="btn ghost sm" onclick="printBill(' + Number(bill.billNo) + ')">پرنٹ / Print</button></div></div>').join('') : '<div class="empty"><b>ابھی کوئی بل نہیں / No bills yet</b>محفوظ کیے گئے بل یہاں نظر آئیں گے۔</div>';
+  box.innerHTML = bills.length ? bills.map(bill => '<div class="bill-history-row"><div class="bill-meta"><b>بل نمبر / Bill #' + String(bill.billNo).padStart(5, '0') + ' · ' + esc(bill.customerName) + '</b><small class="muted" style="display:block">' + esc(fmtDate(bill.date)) + ' · ' + money(bill.total) + (bill.balance ? ' · باقی ' + money(bill.balance) : ' · ادا') + '</small></div><div class="bill-actions"><button class="btn ghost sm" onclick="printBill(' + Number(bill.billNo) + ')">پرنٹ / Print</button><button class="btn red sm" onclick="deleteBill(' + Number(bill.billNo) + ')">حذف / Delete</button></div></div>').join('') : '<div class="empty"><b>ابھی کوئی بل نہیں / No bills yet</b>محفوظ کیے گئے بل یہاں نظر آئیں گے۔</div>';
+}
+async function deleteBill(billNo) {
+  const bill = (extra.bills || []).find(item => Number(item.billNo) === Number(billNo));
+  if (!bill) return toast('بل نہیں ملا / Bill not found', 'err');
+  if (!FB || !db || !extraLoaded) return toast('ڈیٹا کنکشن دستیاب نہیں / Database connection unavailable', 'err');
+  showConfirm('بل حذف کریں؟ / Delete bill?', 'یہ بل ریکارڈ سے مستقل طور پر حذف ہو جائے گا۔ / This bill will be permanently removed.', async () => {
+    try {
+      if (bill.id) await db.ref('hh_extra/bills/' + bill.id).remove();
+      else {
+        const snapshot = await db.ref('hh_extra/bills').orderByChild('billNo').equalTo(Number(billNo)).once('value');
+        const updates = {}; snapshot.forEach(child => { updates[child.key] = null; });
+        if (Object.keys(updates).length) await db.ref('hh_extra/bills').update(updates);
+      }
+      extra.bills = (extra.bills || []).filter(item => Number(item.billNo) !== Number(billNo));
+      renderBillHistory(); toast('بل حذف ہوگیا / Bill deleted');
+    } catch (error) { toast('بل حذف نہیں ہوا: ' + error.message, 'err'); }
+  }, 'حذف کریں / Delete');
 }
 function printBill(billNo) {
   const bill = (extra.bills || []).find(item => Number(item.billNo) === Number(billNo)); if (!bill) return toast('بل نہیں ملا / Bill not found', 'err');
-  const rows = (bill.lines || []).map(line => '<tr><td>' + esc(line.item) + '<br><small>' + num(line.qty) + ' × ' + money(line.rate) + '</small></td><td>' + money(line.total) + '</td></tr>').join('');
-  const ticket = $('billPrintTicket'); ticket.innerHTML = '<div class="bill-center"><b>حسن حسین بک سینٹر</b><br><strong>HASSAN HUSSAIN BOOK CENTER</strong><br><span>رسید / CASH MEMO</span></div><div class="bill-rule"></div><div class="bill-ltr">Bill #: ' + String(bill.billNo).padStart(5, '0') + '<br>Date: ' + esc(fmtDate(bill.date)) + '</div><div>گاہک / Customer: ' + esc(bill.customerName) + '</div>' + (bill.customerCode ? '<div>ادارے کا کوڈ / Code: ' + esc(bill.customerCode) + '</div>' : '') + (bill.phone ? '<div class="bill-ltr">Phone: ' + esc(bill.phone) + '</div>' : '') + '<div class="bill-rule"></div><table><thead><tr><th>تفصیل / Item</th><th>رقم</th></tr></thead><tbody>' + rows + '</tbody></table><div class="bill-rule"></div><div class="bill-ltr">Total: ' + money(bill.total) + '<br>Paid: ' + money(bill.paid) + '<br>Balance: ' + money(bill.balance) + '</div>' + (bill.note ? '<div>نوٹ / Note: ' + esc(bill.note) + '</div>' : '') + '<div class="bill-center" style="margin-top:3mm">شکریہ! دوبارہ تشریف لائیں<br>Thank you!</div>';
+  const rows = (bill.lines || []).map(line => '<tr><td>' + esc(line.item) + '</td><td class="bill-ltr">' + esc(line.qty) + '</td><td class="bill-ltr">' + money(line.rate) + '</td><td class="bill-ltr">' + money(line.total) + '</td></tr>').join('');
+  const ticket = $('billPrintTicket'); ticket.innerHTML = '<div class="bill-center"><b>حسن حسین بک سینٹر</b><br><strong>HASSAN HUSSAIN BOOK CENTER</strong><br><span>رسید / CASH MEMO</span><br><small>Mathab Chowk, Mehray Wala, Shop No. 4</small><br><small class="bill-ltr">Phone: 03354656732 · 03433363536</small></div><div class="bill-rule"></div><div class="bill-ltr">Bill #: ' + String(bill.billNo).padStart(5, '0') + '<br>Date: ' + esc(fmtDate(bill.date)) + '</div><div>گاہک / Customer: ' + esc(bill.customerName) + '</div>' + (bill.customerCode ? '<div>ادارے کا کوڈ / Code: ' + esc(bill.customerCode) + '</div>' : '') + (bill.phone ? '<div class="bill-ltr">Customer phone: ' + esc(bill.phone) + '</div>' : '') + '<div class="bill-rule"></div><table><thead><tr><th>تفصیل / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table><div class="bill-rule"></div><div class="bill-ltr">Total: ' + money(bill.total) + '<br>Paid: ' + money(bill.paid) + '<br>Balance: ' + money(bill.balance) + '</div>' + (bill.note ? '<div>نوٹ / Note: ' + esc(bill.note) + '</div>' : '') + '<div class="bill-center" style="margin-top:3mm">شکریہ! دوبارہ تشریف لائیں<br>Thank you!</div>';
   ticket.hidden = false; window.print(); setTimeout(() => { ticket.hidden = true; }, 500);
 }
 
