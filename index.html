@@ -353,6 +353,17 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
   </div>
 </div>
 
+<div class="modal" id="billLedgerModal">
+  <div class="sheet">
+    <h3>Add to Ledger (Udhaar)</h3>
+    <p class="muted" id="blLgInfo" style="margin:0 0 10px"></p>
+    <div class="fld"><label class="lbl">Customer / school name</label><input id="blLgName" class="field" list="blCustList" autocomplete="off" oninput="billLedgerHint()"><datalist id="blCustList"></datalist></div>
+    <div class="fld" id="blLgPhoneBox"><label class="lbl">WhatsApp number (needed for a new customer)</label><input id="blLgPhone" class="field" inputmode="tel" autocomplete="off"></div>
+    <p class="muted" id="blLgHint" style="margin:0 0 6px;font-size:12.5px"></p>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="billLedgerSave()">Add to Ledger</button><button class="btn ghost" onclick="closeModal('billLedgerModal')">Cancel</button></div>
+  </div>
+</div>
+
 <div class="modal" id="expModal">
   <div class="sheet">
     <h3>Daily Cash Book entry</h3>
@@ -609,6 +620,10 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
               <div><label class="lbl">Phone (optional)</label><input id="blPhone" class="field" inputmode="tel" autocomplete="off" oninput="billRefresh()"></div>
             </div>
             <div class="grid2" style="margin-top:10px">
+              <div><label class="lbl">Easypaisa on bill</label><select id="blPay" class="field" onchange="billPayChange()"><option value="1">Show number (and QR)</option><option value="0">Hide</option></select></div>
+              <div><label class="lbl">Easypaisa QR picture (optional)</label><input type="file" id="blQrFile" accept="image/*" class="field" style="padding:6px" onchange="billQrPick(this)"><button class="btn ghost sm" id="blQrDel" onclick="billQrRemove()" hidden style="margin-top:6px">Remove QR</button></div>
+            </div>
+            <div class="grid2" style="margin-top:10px">
               <div><label class="lbl">Bill date</label><input type="date" id="blDate" class="field" onchange="billRefresh()"></div>
               <div><label class="lbl">Receipt paper</label><select id="blPaper" class="field" onchange="billPaperChange()"><option value="80">80 mm (standard token)</option><option value="58">58 mm (small)</option></select></div>
             </div>
@@ -626,6 +641,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
             </div>
             <div style="margin-top:10px"><label class="lbl">Note on bill (optional)</label><input id="blNote" class="field" autocomplete="off" oninput="billRefresh()"></div>
             <div id="blTotals" style="margin-top:12px"></div>
+            <div id="blLedgerBox" style="margin-top:12px" hidden></div>
           </div>
           <div class="row" style="margin-bottom:14px">
             <button class="btn ok" id="blSaveBtn" onclick="billSave('none')">💾 Save</button>
@@ -801,7 +817,7 @@ if (FB) { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
 
 // ---------- state ----------
 let customers = [], transactions = [], items = [], customCategories = [];
-let extra = { expenses: [], bills: [], trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
+let extra = { expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
 let loaded = false, extraLoaded = false, currentView = 'home';
 let activeCustId = null, recordActiveCustId = null, archCustId = null, sid = 'main';
 let entryMode = 'Udhaar', custSort = 'name', custDue = false, txFilter = 'all', busy = false;
@@ -1059,7 +1075,7 @@ function showView(v, replace) {
   if (v === 'khatta') { renderItemOptions(); }
   if (v === 'settings') { renderAccount(); renderWaSettings(); $('setTheme').value = (localStorage.getItem('hh_theme') || 'auto'); $('setAutoLock').value = (localStorage.getItem('hh_autolock') || '0'); const c = getCloudinaryConfig(); $('settCloudName').value = c.cloudName; $('settUploadPreset').value = c.uploadPreset; }
   if (v === 'cashbook' && !$('cbDate').value) $('cbDate').value = localRaw();
-  if (v === 'bill') { $('blPaper').value = billPaper(); renderBillItemList(); }
+  if (v === 'bill') { $('blPaper').value = billPaper(); $('blPay').value = billPayOn() ? '1' : '0'; billQrUiRefresh(); renderBillItemList(); }
   if (v === 'backup') renderBackupInfo();
   renderCurrent();
 }
@@ -1111,7 +1127,7 @@ function startData() {
   }, err => toast('Could not load data: ' + err.message, 'err'));
   db.ref('hh_extra').on('value', snap => {
     const d = snap.val() || {};
-    extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
+    extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
     extraLoaded = true; renderCurrent(); renderHome();
   });
 }
@@ -1128,7 +1144,7 @@ function sync() {
 function syncExtra() {
   if (readOnly) { toast('View-only account: changes are not allowed', 'err'); return false; }
   if (!FB || !extraLoaded) { toast('Data is still loading, please wait', 'err'); return false; }
-  db.ref('hh_extra').update(clean({ expenses: extra.expenses, bills: extra.bills, trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
+  db.ref('hh_extra').update(clean({ expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
   return true;
 }
 function dailyBackup(d) {
@@ -1893,8 +1909,10 @@ function applyRestore() {
 // =====================================================================
 // DIRECT BILL (token receipt)
 // =====================================================================
+const BILL_PAY = { label: 'EASYPAISA', number: '03448706991', name: 'Muhammad Hussain' };
 const BILL_SHOP = { name: 'H-H BOOK CENTER', sub: 'AND PHOTO STATE', addr: 'Mathab Chowk Mehray Wala', phones: ['03354656732', '03433363536'], thanks: 'Thank you! Visit again' };
 let billActive = false, billEditId = null, billType = 'school', blRows = [{ item: '', qty: '', rate: '' }], billKeep = null;
+const billPayOn = () => { try { return localStorage.getItem('hh_bill_pay') !== '0'; } catch (e) { return true; } };
 const billPaper = () => { const v = localStorage.getItem('hh_bill_paper'); return v === '58' ? '58' : '80'; };
 const billFmt = n => (Math.round(num(n) * 100) / 100).toLocaleString('en-IN');
 const billNoTxt = b => String(b.no || 0).padStart(4, '0');
@@ -1917,7 +1935,9 @@ function billCss(mm) {
     '.rc th:first-child,.rc td:first-child{text-align:left}.rc td{padding:3px 0;vertical-align:top;font-size:' + (n ? 10.5 : 11.5) + 'px;text-align:right;font-variant-numeric:tabular-nums}' +
     '.rc td.it{word-break:break-word;padding-right:4px;font-weight:800}.rc .q{width:' + (n ? '14%' : '13%') + '}.rc .r{width:' + (n ? '24%' : '23%') + '}.rc .a{width:' + (n ? '27%' : '26%') + '}' +
     '.rc .tot{display:flex;justify-content:space-between;font-size:' + fs + 'px;padding:1px 0}.rc .grand{display:flex;justify-content:space-between;align-items:center;font-size:' + (n ? 14 : 17) + 'px;font-weight:900;border:2px solid #000;padding:4px 6px;margin:5px 0}' +
-    '.rc .note{font-size:' + (n ? 10 : 11) + 'px;margin-top:4px;word-break:break-word}.rc .ty{font-size:' + (n ? 11 : 12.5) + 'px;font-weight:900;margin-top:6px}.rc .stars{letter-spacing:2px;font-size:10px;margin-top:2px}';
+    '.rc .note{font-size:' + (n ? 10 : 11) + 'px;margin-top:4px;word-break:break-word}.rc .ty{font-size:' + (n ? 11 : 12.5) + 'px;font-weight:900;margin-top:6px}.rc .stars{letter-spacing:2px;font-size:10px;margin-top:2px}' +
+    '.rc .pt{font-size:' + (n ? 10 : 11) + 'px;font-weight:900;letter-spacing:.8px}.rc .pn{font-size:' + (n ? 14 : 16) + 'px;font-weight:900;letter-spacing:1px;margin-top:1px}.rc .pm{font-size:' + (n ? 10.5 : 11.5) + 'px;font-weight:800}' +
+    '.rc .qr{display:block;width:' + (n ? 28 : 34) + 'mm;height:' + (n ? 28 : 34) + 'mm;margin:4px auto 0;image-rendering:pixelated}';
 }
 function billHtml(b, mm) {
   const t = billTotals(b), rows = toArr(b.rows).filter(r => r && (r.item || num(r.qty) || num(r.rate)));
@@ -1936,6 +1956,7 @@ function billHtml(b, mm) {
     '<div class="grand"><span>TOTAL</span><span>Rs. ' + billFmt(t.total) + '</span></div>' +
     (t.bal > 0 ? '<div class="tot"><span>Received</span><span>' + billFmt(t.paid) + '</span></div><div class="tot" style="font-size:14px;font-weight:900"><span>Remaining</span><span>Rs. ' + billFmt(t.bal) + '</span></div>' : '') +
     (b.note ? '<div class="note">Note: ' + esc(b.note) + '</div>' : '') +
+    (billPayOn() ? '<hr><div class="c"><div class="pt">PAY VIA ' + esc(BILL_PAY.label) + '</div><div class="pn">' + esc(BILL_PAY.number) + '</div><div class="pm">' + esc(BILL_PAY.name) + '</div>' + (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(extra.billQr || '') ? '<img class="qr" alt="" src="' + extra.billQr + '">' : '') + '</div>' : '') +
     '<hr><div class="c"><div class="ty">' + esc(BILL_SHOP.thanks) + '</div><div class="stars">* * * * *</div></div></div>';
 }
 function billPrint(b) {
@@ -2021,7 +2042,7 @@ function billFill(b) {
   $('blDisc').value = b && num(b.discount) ? b.discount : ''; $('blPaid').value = b && b.paid != null ? b.paid : '';
   blRows = b && toArr(b.rows).length ? toArr(b.rows).map(r => ({ item: r.item || '', qty: r.qty === '' ? '' : String(r.qty), rate: r.rate === '' ? '' : String(r.rate) })) : [{ item: '', qty: '', rate: '' }];
   $('blTitle').textContent = b ? 'Edit Bill #' + billNoTxt(b) : 'New Bill'; $('blSaveBtn').textContent = b ? '💾 Update' : '💾 Save'; $('blDelBtn').hidden = !b;
-  $('blPaper').value = billPaper(); billRenderRows(); billSetType(billType); renderBillItemList();
+  $('blPaper').value = billPaper(); $('blPay').value = billPayOn() ? '1' : '0'; billQrUiRefresh(); billRenderLedgerBox(); billRenderRows(); billSetType(billType); renderBillItemList();
 }
 function billNew() { if (currentView !== 'bill') showView('bill'); billFill(null); billShowEditor(true); renderBillList(); }
 function billOpen(id) { const b = extra.bills.find(x => String(x.id) === String(id)); if (!b) return; billFill(b); billShowEditor(true); renderBillList(); }
@@ -2059,6 +2080,75 @@ function renderBillList() {
   $('billList').innerHTML = list.length ? list.map(b => '<div class="cust' + (String(b.id) === String(billEditId) && billActive ? ' act' : '') + '" data-id="' + esc(b.id) + '"><div class="av" style="font-size:18px">' + (b.type === 'school' ? '🏫' : '👤') + '</div><div class="nm">' + esc(billWho(b)) + '<small>#' + billNoTxt(b) + ' · ' + esc(fmtDate(b.rawDate)) + (b.code ? ' · MS ' + esc(b.code) : '') + '</small></div><b class="num">' + money(billTotals(b).total) + '</b></div>').join('') : '<div class="empty"><b>No bills yet</b>Press "+ New Bill" to make your first one.</div>';
 }
 $('billList').addEventListener('click', e => { const el = e.target.closest('[data-id]'); if (el) billOpen(el.dataset.id); });
+
+function billPayChange() { try { localStorage.setItem('hh_bill_pay', $('blPay').value); } catch (e) {} billRefresh(); }
+function billQrUiRefresh() { $('blQrDel').hidden = !extra.billQr; }
+function billQrPick(inp) {
+  const f = inp.files[0]; if (!f) return;
+  if (readOnly) { inp.value = ''; return toast('View-only account: changes are not allowed', 'err'); }
+  if (!extraLoaded) { inp.value = ''; return toast('Data is still loading, please wait', 'err'); }
+  const rd = new FileReader();
+  rd.onerror = () => toast('Could not read the picture', 'err');
+  rd.onload = () => {
+    const img = new Image();
+    img.onerror = () => toast('Could not read the picture', 'err');
+    img.onload = () => {   // black and white copy so it prints sharply on a thermal printer
+      const sc = Math.min(1, 300 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+      const im = cx.getImageData(0, 0, w, h), d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) < 165 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+      cx.putImageData(im, 0, 0);
+      extra.billQr = cv.toDataURL('image/png');
+      if (syncExtra()) { toast('✅ QR saved'); } billQrUiRefresh(); billRefresh(); inp.value = '';
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function billQrRemove() { if (readOnly) return toast('View-only account: changes are not allowed', 'err'); extra.billQr = ''; if (syncExtra()) toast('QR removed'); billQrUiRefresh(); billRefresh(); }
+
+// ----- bill -> ledger udhaar (only when you press the button) -----
+const billSaved = () => billEditId != null ? extra.bills.find(x => String(x.id) === String(billEditId)) : null;
+function billLedgerInfo(b) {
+  const L = b && b.ledger; if (!L) return null;
+  const tx = transactions.find(x => String(x.id) === String(L.txId)); return tx ? { tx, cust: custById(tx.custId) } : null;
+}
+function billRenderLedgerBox() {
+  const box = $('blLedgerBox'), b = billSaved(); if (!b) { box.hidden = true; return; }
+  const t = billTotals(b), info = billLedgerInfo(b);
+  if (info) { box.hidden = false; box.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:var(--green-soft);color:var(--ink);font-weight:700;font-size:13px">✅ ' + money(info.tx.total) + ' added to the ledger of <b>' + esc(info.cust ? info.cust.name : 'customer') + '</b></div>'; }
+  else if (t.bal > 0) { box.hidden = false; box.innerHTML = '<button class="btn brass block" onclick="billLedgerOpen()">📒 Add remaining ' + money(t.bal) + ' to Ledger (Udhaar)</button>'; }
+  else box.hidden = true;
+}
+function billLedgerOpen() {
+  const b = billSaved(); if (!b) return toast('Save the bill first', 'err');
+  const t = billTotals(b); if (!(t.bal > 0)) return toast('Nothing remaining on this bill', 'err');
+  $('blCustList').innerHTML = customers.map(c => '<option value="' + esc(c.name) + '"></option>').join('');
+  $('blLgName').value = b.name || ''; $('blLgPhone').value = b.phone || '';
+  $('blLgInfo').textContent = 'Bill #' + billNoTxt(b) + ': the remaining ' + money(t.bal) + ' will be added as credit (Udhaar).';
+  billLedgerHint(); openModal('billLedgerModal');
+}
+function billLedgerHint() {
+  const n = $('blLgName').value.trim().toLowerCase(), c = n && customers.find(x => String(x.name).trim().toLowerCase() === n);
+  $('blLgPhoneBox').hidden = !!c || !n;
+  $('blLgHint').textContent = !n ? '' : c ? 'Existing customer found. The entry will be added to their ledger.' : 'This name is not in the ledger yet. A new customer will be created.';
+}
+function billLedgerSave() {
+  if (readOnly) return toast('View-only account: changes are not allowed', 'err');
+  const b = billSaved(); if (!b) return; const t = billTotals(b); if (!(t.bal > 0)) return;
+  if (billLedgerInfo(b)) return toast('Already added to the ledger', 'err');
+  const name = $('blLgName').value.trim(); if (!name) return toast('Enter the customer name', 'err');
+  let c = customers.find(x => String(x.name).trim().toLowerCase() === name.toLowerCase()), created = false;
+  if (!c) {
+    const ph = $('blLgPhone').value.trim(); if (!ph) return toast('Enter the WhatsApp number for the new customer', 'err');
+    c = { id: newId(), name, phone: ph, org: '', owner: '', addr: '', note: b.type === 'school' && b.code ? 'MS Code: ' + b.code : '' }; customers.push(c); created = true;
+  }
+  const tx = { id: newId(), custId: c.id, sectionId: 'main', date: fmtDate(b.rawDate), rawDate: b.rawDate, item: 'Direct Bill', desc: 'Bill #' + billNoTxt(b) + ' (total ' + money(t.total) + ', received ' + money(t.paid) + ')', qty: 1, rate: t.bal, total: t.bal, type: 'Udhaar', photo: '' };
+  transactions.push(tx);
+  if (!sync()) { transactions = transactions.filter(x => x.id !== tx.id); if (created) customers = customers.filter(x => x.id !== c.id); return; }
+  b.ledger = { custId: c.id, txId: tx.id }; syncExtra();
+  closeModal('billLedgerModal'); billRenderLedgerBox(); renderHome(); toast('✅ Added to the ledger of ' + c.name);
+}
 
 
 // ---------- Account / users (owner) ----------
