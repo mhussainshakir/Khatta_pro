@@ -138,6 +138,10 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 .newband .tile .ic{background:var(--brass-soft)}
 .badge-new{background:var(--brass);color:#1d1604;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px}
 
+/* ---------- direct bill ---------- */
+.brow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.brow .bi{grid-column:1/-1}.brow .bam{align-self:center;text-align:right;font-weight:800;font-size:13px;min-width:56px}
+.bsum{display:flex;justify-content:space-between;padding:3px 0;font-size:13.5px}.bsum.big{font-size:17px;font-weight:800;border-top:2px solid var(--line);margin-top:4px;padding-top:7px}
 /* ---------- split (list + detail) ---------- */
 .split{flex:1;min-height:0;display:flex}
 .side{width:310px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -391,6 +395,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
         <button class="tile" onclick="openCloud()"><div class="ic">☁️</div><b>Cloud</b><small>Upload and search photos / files</small></button>
         <button class="tile" onclick="showView('archive')"><div class="ic">🗂️</div><b>Lifetime Record</b><small>Cleared entries, date search, PDF</small></button>
         <button class="tile" onclick="showView('inventory')"><div class="ic">📦</div><b>Inventory / Stock</b><small>New stock, rates, freight, bill photo</small></button>
+        <button class="tile" onclick="showView('bill')"><div class="ic">🧾</div><b>Direct Bill</b><small>Quick token bill for school, academy or customer</small></button>
       </div>
 
       <div class="newband">
@@ -578,6 +583,63 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
     </div></div>
   </section>
 
+  <section class="view" id="v-bill">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🧾 Direct Bill</h1><button class="btn" onclick="billNew()">+ New</button></header>
+    <div class="split" id="billSplit">
+      <aside class="side">
+        <div class="side-head">
+          <input class="field" id="billSearch" placeholder="🔍 Name, MS code, bill no..." oninput="renderBillList()">
+          <div class="muted" id="billToday" style="font-size:12.5px;font-weight:700"></div>
+          <button class="btn ok block" onclick="billNew()">+ New Bill</button>
+        </div>
+        <div class="side-list" id="billList"></div>
+      </aside>
+      <div class="main">
+        <div class="empty" id="billEmpty"><b>Make a bill</b>Press "+ New Bill", or pick a saved bill to open, edit, print or delete it.</div>
+        <div id="billEditor" hidden>
+          <div class="lhead"><button class="btn ghost sm backlink" onclick="billBack()">← Bills</button><div class="who"><h2 id="blTitle">New Bill</h2></div></div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="seg" id="blType"><button class="on p" data-t="school" onclick="billSetType('school')">🏫 School / Academy</button><button class="p" data-t="customer" onclick="billSetType('customer')">👤 Customer</button></div>
+            <div class="grid2" id="blSchoolBox">
+              <div><label class="lbl">MS Code</label><input id="blCode" class="field" autocomplete="off" oninput="billRefresh()"></div>
+              <div><label class="lbl">School / Academy name</label><input id="blSchool" class="field" autocomplete="off" oninput="billRefresh()"></div>
+            </div>
+            <div class="grid2" id="blCustBox" hidden>
+              <div><label class="lbl">Customer name (optional)</label><input id="blCustName" class="field" autocomplete="off" oninput="billRefresh()"></div>
+              <div><label class="lbl">Phone (optional)</label><input id="blPhone" class="field" inputmode="tel" autocomplete="off" oninput="billRefresh()"></div>
+            </div>
+            <div class="grid2" style="margin-top:10px">
+              <div><label class="lbl">Bill date</label><input type="date" id="blDate" class="field" onchange="billRefresh()"></div>
+              <div><label class="lbl">Receipt paper</label><select id="blPaper" class="field" onchange="billPaperChange()"><option value="80">80 mm (standard token)</option><option value="58">58 mm (small)</option></select></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <h3 style="font-size:15px;margin-bottom:8px">Items</h3>
+            <div id="blRows"></div>
+            <button class="btn ghost sm" onclick="billAddRow()">+ Add item</button>
+            <datalist id="billItemList"></datalist>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="grid2">
+              <div><label class="lbl">Discount (Rs.)</label><input type="number" id="blDisc" class="field" inputmode="decimal" oninput="billRefresh()"></div>
+              <div><label class="lbl">Received (Rs.) - empty = fully paid</label><input type="number" id="blPaid" class="field" inputmode="decimal" oninput="billRefresh()"></div>
+            </div>
+            <div style="margin-top:10px"><label class="lbl">Note on bill (optional)</label><input id="blNote" class="field" autocomplete="off" oninput="billRefresh()"></div>
+            <div id="blTotals" style="margin-top:12px"></div>
+          </div>
+          <div class="row" style="margin-bottom:14px">
+            <button class="btn ok" id="blSaveBtn" onclick="billSave('none')">💾 Save</button>
+            <button class="btn brass" onclick="billSave('print')">🖨 Save &amp; Print</button>
+            <button class="btn ghost" onclick="billSave('pdf')">📄 Save &amp; PDF / Share</button>
+            <button class="btn red" id="blDelBtn" onclick="billDelete()" hidden>🗑 Delete</button>
+          </div>
+          <h3 style="font-size:15px;margin-bottom:8px">Bill preview</h3>
+          <div style="overflow:auto;padding:14px;background:var(--field);border:1px solid var(--line);border-radius:12px"><div id="blPreview" style="margin:0 auto;width:max-content;box-shadow:0 2px 12px rgba(0,0,0,.25)"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="v-cashbook">
     <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🧾 Daily Cash Book</h1><button class="btn" onclick="openExpense()">+ Entry</button></header>
     <div class="scroll"><div class="wrap">
@@ -725,7 +787,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
    DATA RULES (to keep existing data safe):
    - hh_data/{customers,transactions,items}  -> same format as before
    - hh_data/customCategories                -> only the custom category list (was always here)
-   - New features keep separate data: hh_extra/{expenses,trash,promises}
+   - New features keep separate data: hh_extra/{expenses,bills,trash,promises}
    ===================================================================== */
 const firebaseConfig = {
   apiKey: "AIzaSyBsAmYuS2kxo7r3MB35XczP1I7lqr-8hEM",
@@ -739,7 +801,7 @@ if (FB) { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
 
 // ---------- state ----------
 let customers = [], transactions = [], items = [], customCategories = [];
-let extra = { expenses: [], trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
+let extra = { expenses: [], bills: [], trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
 let loaded = false, extraLoaded = false, currentView = 'home';
 let activeCustId = null, recordActiveCustId = null, archCustId = null, sid = 'main';
 let entryMode = 'Udhaar', custSort = 'name', custDue = false, txFilter = 'all', busy = false;
@@ -987,7 +1049,7 @@ async function changePin() {
 function setAutoLock(v) { try { localStorage.setItem('hh_autolock', v); } catch (e) {} toast(v === '0' ? 'Auto-lock off' : 'Auto-lock ' + v + ' minutes'); }
 
 // ---------- navigation ----------
-const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features' };
+const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home' };
 function showView(v, replace) {
   currentView = v;
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
@@ -997,6 +1059,7 @@ function showView(v, replace) {
   if (v === 'khatta') { renderItemOptions(); }
   if (v === 'settings') { renderAccount(); renderWaSettings(); $('setTheme').value = (localStorage.getItem('hh_theme') || 'auto'); $('setAutoLock').value = (localStorage.getItem('hh_autolock') || '0'); const c = getCloudinaryConfig(); $('settCloudName').value = c.cloudName; $('settUploadPreset').value = c.uploadPreset; }
   if (v === 'cashbook' && !$('cbDate').value) $('cbDate').value = localRaw();
+  if (v === 'bill') { $('blPaper').value = billPaper(); renderBillItemList(); }
   if (v === 'backup') renderBackupInfo();
   renderCurrent();
 }
@@ -1010,16 +1073,18 @@ function renderCurrent() {
     case 'dash': renderDash(); break;
     case 'wasooli': renderWasooli(); break;
     case 'cashbook': renderCashbook(); break;
+    case 'bill': renderBillList(); break;
     case 'aging': renderAging(); break;
     case 'trash': renderTrash(); break;
     case 'settings': renderWaSettings(); break;
   }
 }
-function goHome() { activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); $('rcSplit').classList.remove('has-active'); showView('home'); }
+function goHome() { billActive = false; $('billSplit').classList.remove('has-active'); activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); $('rcSplit').classList.remove('has-active'); showView('home'); }
 function goFeatures() { showView('home'); setTimeout(() => { const n = document.querySelector('.newband'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
 function openCloud() { showView('cloud'); }
 window.addEventListener('popstate', () => {
   if (!unlocked) return;
+  if (currentView === 'bill' && billActive) { billBack(); return; }
   if (currentView === 'khatta' && activeCustId != null) { deselectCust(true); return; }
   if (currentView === 'record' && recordActiveCustId != null) { recordActiveCustId = null; $('rcSplit').classList.remove('has-active'); renderRecordCustomers(); $('recordCardArea').hidden = true; $('recordPlaceholder').hidden = false; return; }
   if (currentView !== 'home') { activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); showView('home', true); }
@@ -1046,7 +1111,7 @@ function startData() {
   }, err => toast('Could not load data: ' + err.message, 'err'));
   db.ref('hh_extra').on('value', snap => {
     const d = snap.val() || {};
-    extra = { expenses: toArr(d.expenses), trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
+    extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
     extraLoaded = true; renderCurrent(); renderHome();
   });
 }
@@ -1063,7 +1128,7 @@ function sync() {
 function syncExtra() {
   if (readOnly) { toast('View-only account: changes are not allowed', 'err'); return false; }
   if (!FB || !extraLoaded) { toast('Data is still loading, please wait', 'err'); return false; }
-  db.ref('hh_extra').update(clean({ expenses: extra.expenses, trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
+  db.ref('hh_extra').update(clean({ expenses: extra.expenses, bills: extra.bills, trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
   return true;
 }
 function dailyBackup(d) {
@@ -1756,6 +1821,7 @@ function trashLabel(t) {
   const d = t.data || {};
   if (t.kind === 'transaction') { const c = custById(d.custId); return { ico: d.type === 'Udhaar' ? '📕' : '📗', title: (c ? c.name : 'Unknown') + ' — ' + (d.item || ''), sub: typeLabel(d.type) + ' · ' + (d.date || '') + (d.desc ? ' · ' + d.desc : ''), amt: d.total }; }
   if (t.kind === 'customer') { const cu = d.customer || {}, tl = toArr(d.transactions); return { ico: '👤', title: 'Customer: ' + (cu.name || 'Unknown'), sub: tl.length + ' entries · whole ledger', amt: sumT(tl.filter(x => !x.cleared)).b }; }
+  if (t.kind === 'bill') return { ico: '🧾', title: 'Bill #' + billNoTxt(d) + ' - ' + billWho(d), sub: fmtDate(d.rawDate), amt: billTotals(d).total };
   if (t.kind === 'item') return { ico: '📦', title: 'Stock: ' + d.name, sub: (d.date || '') + ' · qty ' + d.qty, amt: d.totalCost };
   return { ico: '🧾', title: (d.kind === 'nakad' ? 'Cash sale' : 'Expense') + (d.desc ? ' — ' + d.desc : ''), sub: fmtDate(d.rawDate), amt: d.amount };
 }
@@ -1774,6 +1840,7 @@ $('trashList').addEventListener('click', e => {
     if (!sync()) return;
   }
   else if (t.kind === 'item') { if (!items.some(x => String(x.id) === String(d.id))) items.push(d); if (!sync()) return; }
+  else if (t.kind === 'bill') { if (!extra.bills.some(x => x.id === d.id)) extra.bills.push(d); }
   else { if (!extra.expenses.some(x => x.id === d.id)) extra.expenses.push(d); }
   extra.trash = extra.trash.filter(x => x.id !== t.id); syncExtra(); renderTrash(); toast('✅ Entry restored');
 });
@@ -1785,7 +1852,7 @@ function renderBackupInfo() { let l = null; try { l = localStorage.getItem('hh_l
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function downloadJsonBackup() {
   if (!loaded) return toast('Data is still loading, please wait', 'err');
-  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, promises: extra.promises }) };
+  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises }) };
   saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'HH_BookCenter_Backup_' + localRaw() + '.json'); markBackup(); toast('✅ Backup downloaded');
 }
 function exportToExcel() {
@@ -1808,9 +1875,9 @@ function readRestoreFile(inp) {
     const d = j.data || j, ex = j.extra || {};
     if (!d || !(Array.isArray(d.customers) || Array.isArray(d.transactions) || Array.isArray(d.items))) { info.textContent = 'No customers / transactions found in this file.'; return; }
     const miss = (arr, cur, key) => toArr(arr).filter(x => x && !cur.some(c => String(c[key || 'id']) === String(x[key || 'id'])));
-    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {} };
-    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length;
-    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
+    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {} };
+    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length;
+    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
   };
   rd.readAsText(f);
 }
@@ -1818,10 +1885,180 @@ function applyRestore() {
   const p = pendingRestore; if (!p) return;
   showConfirm('Add from backup', 'Only items that are not in the app yet will be added. Existing data will not change.', () => {
     customers.push(...p.customers); transactions.push(...p.transactions); items.push(...p.items); p.cats.forEach(c => customCategories.push(c));
-    extra.expenses.push(...p.expenses); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
+    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
     if (sync()) { syncExtra(); pendingRestore = null; $('restoreInfo').textContent = '✅ Restore complete.'; $('restoreFile').value = ''; toast('✅ Restored'); }
   }, 'Yes, add them');
 }
+
+// =====================================================================
+// DIRECT BILL (token receipt)
+// =====================================================================
+const BILL_SHOP = { name: 'H-H BOOK CENTER', sub: 'AND PHOTO STATE', addr: 'Mathab Chowk Mehray Wala', phones: ['03354656732', '03433363536'], thanks: 'Thank you! Visit again' };
+let billActive = false, billEditId = null, billType = 'school', blRows = [{ item: '', qty: '', rate: '' }], billKeep = null;
+const billPaper = () => { const v = localStorage.getItem('hh_bill_paper'); return v === '58' ? '58' : '80'; };
+const billFmt = n => (Math.round(num(n) * 100) / 100).toLocaleString('en-IN');
+const billNoTxt = b => String(b.no || 0).padStart(4, '0');
+const billWho = b => b.type === 'school' ? (b.name || 'School') : (b.name || 'Walk-in customer');
+function billTotals(b) {
+  const rows = toArr(b.rows), sub = rows.reduce((s, r) => s + num(r.qty) * num(r.rate), 0);
+  const disc = Math.min(Math.max(num(b.discount), 0), sub), total = sub - disc;
+  const paid = b.paid == null || b.paid === '' ? total : num(b.paid);
+  return { sub, disc, total, paid, bal: Math.max(total - paid, 0) };
+}
+function billCss(mm) {
+  const n = String(mm) === '58', fs = n ? 10.5 : 12;
+  return '.rc{width:' + mm + 'mm;box-sizing:border-box;padding:3mm 3mm 4mm;background:#fff;color:#000;font-family:Arial,"Segoe UI",Roboto,Helvetica,sans-serif;font-weight:700;font-size:' + fs + 'px;line-height:1.3}' +
+    '.rc *{box-sizing:border-box}.rc .c{text-align:center}' +
+    '.rc .shop{font-size:' + (n ? 15 : 18) + 'px;font-weight:900;letter-spacing:.6px;line-height:1.12}.rc .sub{font-size:' + (n ? 10 : 11.5) + 'px;font-weight:800;letter-spacing:1.4px;margin-top:1px}' +
+    '.rc .addr,.rc .ph{font-size:' + (n ? 9.5 : 10.5) + 'px;font-weight:700}.rc .addr{margin-top:3px}' +
+    '.rc hr{border:0;border-top:1.5px dashed #000;margin:5px 0}.rc hr.s{border-top-style:solid}' +
+    '.rc .meta{display:flex;justify-content:space-between;gap:6px;font-size:' + (n ? 10 : 11) + 'px}.rc .who{font-size:' + fs + 'px;font-weight:800;word-break:break-word}' +
+    '.rc table{width:100%;border-collapse:collapse;margin-top:2px}.rc th{font-size:' + (n ? 9.5 : 10.5) + 'px;font-weight:900;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:3px 0;text-align:right}' +
+    '.rc th:first-child,.rc td:first-child{text-align:left}.rc td{padding:3px 0;vertical-align:top;font-size:' + (n ? 10.5 : 11.5) + 'px;text-align:right;font-variant-numeric:tabular-nums}' +
+    '.rc td.it{word-break:break-word;padding-right:4px;font-weight:800}.rc .q{width:' + (n ? '14%' : '13%') + '}.rc .r{width:' + (n ? '24%' : '23%') + '}.rc .a{width:' + (n ? '27%' : '26%') + '}' +
+    '.rc .tot{display:flex;justify-content:space-between;font-size:' + fs + 'px;padding:1px 0}.rc .grand{display:flex;justify-content:space-between;align-items:center;font-size:' + (n ? 14 : 17) + 'px;font-weight:900;border:2px solid #000;padding:4px 6px;margin:5px 0}' +
+    '.rc .note{font-size:' + (n ? 10 : 11) + 'px;margin-top:4px;word-break:break-word}.rc .ty{font-size:' + (n ? 11 : 12.5) + 'px;font-weight:900;margin-top:6px}.rc .stars{letter-spacing:2px;font-size:10px;margin-top:2px}';
+}
+function billHtml(b, mm) {
+  const t = billTotals(b), rows = toArr(b.rows).filter(r => r && (r.item || num(r.qty) || num(r.rate)));
+  const when = b.createdAt ? new Date(b.createdAt) : new Date(), tm = when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  let who = '';
+  if (b.type === 'school') who = (b.code ? '<div class="who">MS Code: ' + esc(b.code) + '</div>' : '') + '<div class="who">' + esc(b.name || 'School / Academy') + '</div>';
+  else if (b.name || b.phone) who = (b.name ? '<div class="who">' + esc(b.name) + '</div>' : '') + (b.phone ? '<div class="who">Ph: ' + esc(b.phone) + '</div>' : '');
+  return '<div class="rc">' +
+    '<div class="c"><div class="shop">' + esc(BILL_SHOP.name) + '</div><div class="sub">' + esc(BILL_SHOP.sub) + '</div>' +
+    '<div class="addr">' + esc(BILL_SHOP.addr) + '</div><div class="ph">' + BILL_SHOP.phones.map(esc).join(' , ') + '</div></div><hr>' +
+    '<div class="meta"><span>Bill # ' + billNoTxt(b) + '</span><span>' + esc(fmtDate(b.rawDate)) + ' ' + esc(tm) + '</span></div>' + (who ? '<hr>' + who : '') +
+    '<table><thead><tr><th>Item</th><th class="q">Qty</th><th class="r">Rate</th><th class="a">Amount</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(r => '<tr><td class="it">' + esc(r.item) + '</td><td>' + billFmt(r.qty) + '</td><td>' + billFmt(r.rate) + '</td><td>' + billFmt(num(r.qty) * num(r.rate)) + '</td></tr>').join('') : '<tr><td colspan="4" style="text-align:center;padding:8px 0">-</td></tr>') +
+    '</tbody></table><hr class="s">' +
+    (t.disc > 0 ? '<div class="tot"><span>Sub Total</span><span>' + billFmt(t.sub) + '</span></div><div class="tot"><span>Discount</span><span>- ' + billFmt(t.disc) + '</span></div>' : '') +
+    '<div class="grand"><span>TOTAL</span><span>Rs. ' + billFmt(t.total) + '</span></div>' +
+    (t.bal > 0 ? '<div class="tot"><span>Received</span><span>' + billFmt(t.paid) + '</span></div><div class="tot" style="font-size:14px;font-weight:900"><span>Remaining</span><span>Rs. ' + billFmt(t.bal) + '</span></div>' : '') +
+    (b.note ? '<div class="note">Note: ' + esc(b.note) + '</div>' : '') +
+    '<hr><div class="c"><div class="ty">' + esc(BILL_SHOP.thanks) + '</div><div class="stars">* * * * *</div></div></div>';
+}
+function billPrint(b) {
+  const mm = billPaper(), f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const d = f.contentWindow.document; d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Bill ' + billNoTxt(b) + '</title><style>@page{size:' + mm + 'mm auto;margin:0}html,body{margin:0;padding:0;background:#fff}' + billCss(mm) + '</style></head><body>' + billHtml(b, mm) + '</body></html>');
+  d.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Could not open the print screen', 'err'); } setTimeout(() => f.remove(), 60000); }, 350);
+}
+async function billPdf(b) {
+  if (typeof html2pdf === 'undefined') return toast('PDF library did not load - check your internet', 'err');
+  const mm = Number(billPaper()), host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff';
+  host.innerHTML = '<style>' + billCss(mm) + '</style>' + billHtml(b, mm); document.body.appendChild(host);
+  const el = host.querySelector('.rc'), hmm = Math.ceil(el.offsetHeight * 25.4 / 96) + 2, name = 'Bill_' + billNoTxt(b) + '_' + (b.rawDate || localRaw()) + '.pdf';
+  try {
+    const blob = await html2pdf().set({ margin: 0, filename: name, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 3, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: [mm, hmm], orientation: 'portrait' } }).from(el).outputPdf('blob');
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bill ' + billNoTxt(b) }); } catch (e) { if (!e || e.name !== 'AbortError') saveBlob(blob, name); } }
+    else saveBlob(blob, name);
+  } catch (e) { toast('Could not make the PDF', 'err'); }
+  host.remove();
+}
+
+// ----- editor -----
+function billCollect() {
+  const school = billType === 'school';
+  const b = {
+    type: billType, rawDate: $('blDate').value || localRaw(), note: $('blNote').value.trim(),
+    code: school ? $('blCode').value.trim() : '', name: (school ? $('blSchool') : $('blCustName')).value.trim(), phone: school ? '' : $('blPhone').value.trim(),
+    rows: blRows.map(r => ({ item: String(r.item || '').trim(), qty: r.qty === '' ? '' : num(r.qty), rate: r.rate === '' ? '' : num(r.rate) })),
+    discount: $('blDisc').value === '' ? 0 : num($('blDisc').value), paid: $('blPaid').value === '' ? null : num($('blPaid').value)
+  };
+  if (billKeep) { b.id = billKeep.id; b.no = billKeep.no; b.createdAt = billKeep.createdAt; }
+  return b;
+}
+function billSetType(t) {
+  billType = t === 'customer' ? 'customer' : 'school';
+  document.querySelectorAll('#blType button').forEach(x => x.classList.toggle('on', x.dataset.t === billType));
+  $('blSchoolBox').hidden = billType !== 'school'; $('blCustBox').hidden = billType !== 'customer'; billRefresh();
+}
+function billRenderRows() {
+  $('blRows').innerHTML = blRows.map((r, i) => '<div class="brow" data-i="' + i + '"><input class="field bi" list="billItemList" placeholder="Item (e.g. Copy, Notebook, Uniform)" autocomplete="off" value="' + esc(r.item) + '">' +
+    '<input class="field bq" type="number" inputmode="decimal" placeholder="Qty" value="' + esc(r.qty) + '"><input class="field br" type="number" inputmode="decimal" placeholder="Rate" value="' + esc(r.rate) + '">' +
+    '<div class="bam num">' + billFmt(num(r.qty) * num(r.rate)) + '</div><button class="btn ghost sm" data-x="1" aria-label="Remove item">✕</button></div>').join('');
+}
+function billAddRow() { blRows.push({ item: '', qty: '', rate: '' }); billRenderRows(); const l = $('blRows').querySelectorAll('.bi'); if (l.length) l[l.length - 1].focus(); billRefresh(); }
+$('blRows').addEventListener('input', e => {
+  const row = e.target.closest('.brow'); if (!row) return; const r = blRows[+row.dataset.i]; if (!r) return;
+  if (e.target.classList.contains('bi')) r.item = e.target.value; else if (e.target.classList.contains('bq')) r.qty = e.target.value; else if (e.target.classList.contains('br')) r.rate = e.target.value;
+  row.querySelector('.bam').textContent = billFmt(num(r.qty) * num(r.rate)); billRefresh();
+});
+$('blRows').addEventListener('change', e => {   // picking a stock item fills its sale rate
+  const row = e.target.closest('.brow'); if (!row || !e.target.classList.contains('bi')) return;
+  const r = blRows[+row.dataset.i], it = items.find(x => String(x.name || '').toLowerCase() === String(r.item || '').trim().toLowerCase());
+  if (it && num(it.saleRate) > 0 && (r.rate === '' || r.rate == null)) { r.rate = String(Math.round(num(it.saleRate))); row.querySelector('.br').value = r.rate; row.querySelector('.bam').textContent = billFmt(num(r.qty) * num(r.rate)); billRefresh(); }
+});
+$('blRows').addEventListener('click', e => {
+  const x = e.target.closest('button[data-x]'); if (!x) return; const i = +x.closest('.brow').dataset.i;
+  blRows.splice(i, 1); if (!blRows.length) blRows.push({ item: '', qty: '', rate: '' }); billRenderRows(); billRefresh();
+});
+function renderBillItemList() {
+  const names = new Set(); items.forEach(i => i && i.name && names.add(String(i.name))); extra.bills.forEach(b => toArr(b.rows).forEach(r => r && r.item && names.add(String(r.item))));
+  $('billItemList').innerHTML = Array.from(names).slice(0, 300).map(n => '<option value="' + esc(n) + '"></option>').join('');
+}
+function billRefresh() {
+  const b = billCollect(), t = billTotals(b), mm = billPaper();
+  $('blTotals').innerHTML = '<div class="bsum"><span>Sub total</span><b>' + money(t.sub) + '</b></div>' + (t.disc > 0 ? '<div class="bsum"><span>Discount</span><b>- ' + money(t.disc) + '</b></div>' : '') +
+    '<div class="bsum big"><span>Total</span><span>' + money(t.total) + '</span></div>' + (t.bal > 0 ? '<div class="bsum" style="color:var(--red)"><span>Remaining</span><b>' + money(t.bal) + '</b></div>' : '');
+  b.no = b.no || nextBillNo(); b.createdAt = b.createdAt || new Date().toISOString();
+  $('blPreview').innerHTML = '<style>' + billCss(mm) + '</style>' + billHtml(b, mm);
+}
+function billPaperChange() { try { localStorage.setItem('hh_bill_paper', $('blPaper').value); } catch (e) {} billRefresh(); }
+const nextBillNo = () => extra.bills.reduce((m, b) => Math.max(m, num(b.no)), 0) + 1;
+function billShowEditor(on) { billActive = on; $('billSplit').classList.toggle('has-active', on); $('billEditor').hidden = !on; $('billEmpty').hidden = on; }
+function billFill(b) {
+  billKeep = b ? { id: b.id, no: b.no, createdAt: b.createdAt } : null; billEditId = b ? b.id : null;
+  billType = b && b.type === 'customer' ? 'customer' : 'school';
+  $('blCode').value = b ? b.code || '' : ''; $('blSchool').value = b && billType === 'school' ? b.name || '' : ''; $('blCustName').value = b && billType === 'customer' ? b.name || '' : ''; $('blPhone').value = b ? b.phone || '' : '';
+  $('blDate').value = b ? b.rawDate || localRaw() : localRaw(); $('blNote').value = b ? b.note || '' : '';
+  $('blDisc').value = b && num(b.discount) ? b.discount : ''; $('blPaid').value = b && b.paid != null ? b.paid : '';
+  blRows = b && toArr(b.rows).length ? toArr(b.rows).map(r => ({ item: r.item || '', qty: r.qty === '' ? '' : String(r.qty), rate: r.rate === '' ? '' : String(r.rate) })) : [{ item: '', qty: '', rate: '' }];
+  $('blTitle').textContent = b ? 'Edit Bill #' + billNoTxt(b) : 'New Bill'; $('blSaveBtn').textContent = b ? '💾 Update' : '💾 Save'; $('blDelBtn').hidden = !b;
+  $('blPaper').value = billPaper(); billRenderRows(); billSetType(billType); renderBillItemList();
+}
+function billNew() { if (currentView !== 'bill') showView('bill'); billFill(null); billShowEditor(true); renderBillList(); }
+function billOpen(id) { const b = extra.bills.find(x => String(x.id) === String(id)); if (!b) return; billFill(b); billShowEditor(true); renderBillList(); }
+function billBack() { billShowEditor(false); billEditId = null; billKeep = null; renderBillList(); }
+function billSave(after) {
+  if (readOnly) return toast('View-only account: changes are not allowed', 'err');
+  if (!extraLoaded) return toast('Data is still loading, please wait', 'err');
+  const b = billCollect(), rows = b.rows.filter(r => r.item || num(r.qty) || num(r.rate));
+  if (b.type === 'school' && !b.name) return toast('Enter the school / academy name', 'err');
+  if (!rows.length) return toast('Add at least one item', 'err');
+  if (rows.some(r => !r.item || !(num(r.qty) > 0) || r.rate === '' || num(r.rate) < 0)) return toast('Every item needs a name, quantity and rate', 'err');
+  b.rows = rows;
+  const old = billEditId != null ? extra.bills.find(x => String(x.id) === String(billEditId)) : null;
+  if (old) { b.id = old.id; b.no = old.no; b.createdAt = old.createdAt; b.updatedAt = new Date().toISOString(); Object.keys(old).forEach(k => delete old[k]); Object.assign(old, b); }
+  else { b.id = newId(); b.no = nextBillNo(); b.createdAt = new Date().toISOString(); extra.bills.push(b); }
+  if (!syncExtra()) return;
+  const saved = extra.bills.find(x => x.id === b.id); billFill(saved); renderBillList(); toast('✅ Bill #' + billNoTxt(saved) + ' saved');
+  if (after === 'print') billPrint(saved); else if (after === 'pdf') billPdf(saved);
+}
+function billDelete() {
+  if (readOnly) return toast('View-only account: changes are not allowed', 'err');
+  const b = extra.bills.find(x => String(x.id) === String(billEditId)); if (!b) return;
+  showConfirm('Delete bill', 'Bill #' + billNoTxt(b) + ' (' + money(billTotals(b).total) + ') will be deleted. You can restore it from the Recycle Bin.', () => {
+    const bid = b.id; trashPush('bill', b); extra.bills = extra.bills.filter(x => x.id !== bid);
+    if (syncExtra()) { billBack(); toast('Bill deleted'); }
+  }, 'Yes, delete');
+}
+function renderBillList() {
+  if (!$('billList')) return;
+  const q = $('billSearch').value.trim().toLowerCase(), today = localRaw();
+  const all = extra.bills.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || num(b.no) - num(a.no));
+  const td = all.filter(b => b.rawDate === today);
+  $('billToday').textContent = 'Today: ' + td.length + ' bill' + (td.length === 1 ? '' : 's') + ' - ' + money(td.reduce((s, b) => s + billTotals(b).total, 0));
+  const list = all.filter(b => !q || [billWho(b), b.code, billNoTxt(b), fmtDate(b.rawDate), b.phone].join(' ').toLowerCase().includes(q));
+  $('billList').innerHTML = list.length ? list.map(b => '<div class="cust' + (String(b.id) === String(billEditId) && billActive ? ' act' : '') + '" data-id="' + esc(b.id) + '"><div class="av" style="font-size:18px">' + (b.type === 'school' ? '🏫' : '👤') + '</div><div class="nm">' + esc(billWho(b)) + '<small>#' + billNoTxt(b) + ' · ' + esc(fmtDate(b.rawDate)) + (b.code ? ' · MS ' + esc(b.code) : '') + '</small></div><b class="num">' + money(billTotals(b).total) + '</b></div>').join('') : '<div class="empty"><b>No bills yet</b>Press "+ New Bill" to make your first one.</div>';
+}
+$('billList').addEventListener('click', e => { const el = e.target.closest('[data-id]'); if (el) billOpen(el.dataset.id); });
 
 
 // ---------- Account / users (owner) ----------
