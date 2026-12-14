@@ -245,8 +245,15 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 /* ---------- features ---------- */
 .wa-row{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.wa-row label{flex:1;display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:13px}.wa-row input{margin-top:3px;accent-color:var(--green-2)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
-.kpi small{color:var(--muted);font-weight:700;font-size:12px}.kpi b{display:block;font-family:var(--display);font-size:21px;margin-top:2px}
+ .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+ .kpi small{color:var(--muted);font-weight:700;font-size:12px}.kpi b{display:block;font-family:var(--display);font-size:21px;margin-top:2px}
+ .stock-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
+ .stock-overview .kpi{box-shadow:none}.stock-overview .kpi.alert{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card))}
+ .stock-overview .restock-list{grid-column:1/-1;display:grid;gap:6px}.stock-overview .restock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}
+ .stock-hint{margin:-2px 0 10px;padding:8px 10px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--green-2);font-size:12px;font-weight:700}
+ .stock-hint.alert{background:color-mix(in srgb,var(--red) 10%,var(--card));color:var(--red)}
+ .stock-cell{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}.stock-cell.low{color:var(--red)}
+ .bstock{grid-column:1/-1;margin-top:-4px}.stock-option-group{font-weight:800}
 .bar-line{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
 .bar-line .n{width:34%;min-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .bar-line .t{flex:1;height:10px;background:var(--field);border-radius:6px;overflow:hidden}.bar-line .t i{display:block;height:100%;background:var(--red);border-radius:6px}
@@ -493,6 +500,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
               <div style="flex:1.2"><label class="lbl">Item / Category</label><select id="itemType" class="field" onchange="handleItemTypeChange()"></select></div>
               <div style="flex:1"><label class="lbl">Date</label><input type="date" id="manualDate" class="field"></div>
             </div>
+            <div id="stockHint" class="stock-hint" aria-live="polite" hidden></div>
             <div id="customCategoryRow" hidden style="margin-bottom:8px"><input type="text" id="customCategoryInput" class="field" placeholder="New category name (e.g. Copy, Pens)"></div>
             <div class="row" style="margin-bottom:8px"><div style="flex:3;min-width:160px"><input type="text" id="entryDesc" class="field" placeholder="Details / Remarks"></div></div>
             <div class="row" id="rowCalc">
@@ -585,11 +593,12 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
         <div class="pbar" id="invUploadProgress"><i><b id="invUploadBarFill"></b></i><span id="invUploadPercent" class="muted" style="font-size:11px">0%</span></div>
         <button class="btn ok block" id="invSaveBtn" style="min-height:46px;margin-top:12px" onclick="addInventoryItem()">+ Save Entry</button>
       </div>
+      <div class="stock-overview" id="stockOverview" aria-live="polite"></div>
       <div class="row" style="align-items:center;margin-bottom:8px">
         <h3 style="font-size:16px;flex:1">Stock History <span class="muted" id="invCount" style="font-size:12px"></span></h3>
         <input type="text" id="invSearch" class="field" placeholder="🔍 Search item..." oninput="renderInventory()" style="flex:1">
       </div>
-      <div class="tscroll"><table class="tbl" style="min-width:760px"><thead><tr><th>Date</th><th>Item</th><th>Details</th><th>Qty</th><th>Per piece cost</th><th>Sale rate</th><th>Bill</th><th>Action</th></tr></thead><tbody id="inventoryTableBody"></tbody></table></div>
+      <div class="tscroll"><table class="tbl" style="min-width:900px"><thead><tr><th>Date</th><th>Item</th><th>Details</th><th>Received</th><th>Available</th><th>Per piece cost</th><th>Sale rate</th><th>Bill</th><th>Action</th></tr></thead><tbody id="inventoryTableBody"></tbody></table></div>
     </div></div>
   </section>
 
@@ -1333,16 +1342,61 @@ function renderHome() {
 const initial = c => esc((c.name || '?').trim().charAt(0).toUpperCase() || '?');
 const avatar = c => '<div class="av">' + (c.photo ? '<img src="' + esc(c.photo) + '" alt="" loading="lazy">' : initial(c)) + '</div>';
 
+function stockKey(name) { return String(name || '').trim().toLocaleLowerCase().replace(/\s+/g, ' '); }
+function stockCatalog(excludeBillId) {
+  const map = new Map();
+  items.forEach(it => {
+    if (!it || !String(it.name || '').trim()) return;
+    const key = stockKey(it.name), p = map.get(key) || { key, name: String(it.name).trim(), received: 0, sold: 0, rate: 0, latest: '' };
+    p.received += Math.max(0, num(it.qty));
+    const order = String(it.rawDate || it.date || '') + '-' + String(it.id || '');
+    if (order >= p.latest && num(it.saleRate) > 0) { p.rate = num(it.saleRate); p.latest = order; p.name = String(it.name).trim(); }
+    map.set(key, p);
+  });
+  transactions.forEach(t => {
+    if (!t || !t.stockKey || t.type !== 'Udhaar') return;
+    const p = map.get(t.stockKey) || { key: t.stockKey, name: String(t.item || t.stockKey), received: 0, sold: 0, rate: num(t.rate), latest: '' };
+    p.sold += Math.max(0, num(t.qty)); if (!p.rate && num(t.rate) > 0) p.rate = num(t.rate); map.set(t.stockKey, p);
+  });
+  extra.bills.forEach(b => {
+    if (excludeBillId != null && String(b && b.id) === String(excludeBillId)) return;
+    toArr(b && b.rows).forEach(r => {
+      if (!r || !r.stockKey) return;
+      const p = map.get(r.stockKey) || { key: r.stockKey, name: String(r.item || r.stockKey), received: 0, sold: 0, rate: num(r.rate), latest: '' };
+      p.sold += Math.max(0, num(r.qty)); if (!p.rate && num(r.rate) > 0) p.rate = num(r.rate); map.set(r.stockKey, p);
+    });
+  });
+  return Array.from(map.values()).map(p => ({ ...p, available: p.received - p.sold }));
+}
+function stockProduct(name) { const key = stockKey(name); return stockCatalog().find(p => p.key === key) || null; }
+function stockQtyLabel(qty) { return qty < 0 ? 'Short ' + Math.abs(qty) : qty + ' in stock'; }
+function updateStockHint() {
+  const hint = $('stockHint'), sel = $('itemType'); if (!hint || !sel) return;
+  if (entryMode === 'Payment') { hint.hidden = true; hint.textContent = ''; hint.classList.remove('alert'); return; }
+  const key = sel.value.startsWith('stock:') ? sel.value.slice(6) : '', product = key && stockCatalog().find(p => p.key === key);
+  if (!product) { hint.hidden = true; hint.textContent = ''; hint.classList.remove('alert'); return; }
+  const qty = num($('entryQty').value), short = product.available <= 0 || (qty > product.available);
+  hint.hidden = false; hint.classList.toggle('alert', short);
+  hint.textContent = product.name + ' · ' + stockQtyLabel(product.available) + ' · Sale rate Rs. ' + Math.round(product.rate) + (short ? ' · You can still save; stock will show the shortfall.' : '');
+}
 function renderItemOptions() {
   const sel = $('itemType'); if (!sel) return;
   const cur = sel.value;
-  const fromTx = [...new Set(transactions.filter(t => t.type === 'Udhaar' && t.item).map(t => t.item))];
-  const all = [...new Set([...baseCategories, ...customCategories, ...fromTx])];
-  sel.innerHTML = all.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '<option value="__new__">➕ New category...</option>';
+  const fromTx = [...new Set(transactions.filter(t => t.type === 'Udhaar' && t.item && !t.stockKey).map(t => t.item))];
+  const categories = [...new Set([...baseCategories, ...customCategories, ...fromTx])];
+  const catalog = stockCatalog();
+  sel.innerHTML = categories.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') +
+    (catalog.length ? '<optgroup label="Stock items">' + catalog.map(p => '<option value="stock:' + esc(p.key) + '">' + esc(p.name) + ' · ' + esc(stockQtyLabel(p.available)) + '</option>').join('') + '</optgroup>' : '') +
+    '<option value="__new__">➕ New category...</option>';
   if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   handleItemTypeChange();
 }
-function handleItemTypeChange() { $('customCategoryRow').hidden = $('itemType').value !== '__new__'; }
+function handleItemTypeChange() {
+  const sel = $('itemType'), value = sel.value, stock = value.startsWith('stock:') ? stockCatalog().find(p => p.key === value.slice(6)) : null;
+  $('customCategoryRow').hidden = value !== '__new__';
+  if (stock) $('entryRate').value = stock.rate > 0 ? String(Math.round(stock.rate)) : '';
+  updateStockHint(); calcTotal();
+}
 
 function renderCustomers() {
   const term = $('searchCust').value.trim().toLowerCase();
@@ -1429,38 +1483,42 @@ function setEntryMode(m) {
   $('rateLbl').textContent = pay ? 'Amount (Rs.)' : 'Rate';
   $('entryDesc').placeholder = pay ? 'Details (e.g. Easypaisa, cash)' : 'Details / Remarks';
   const b = $('addBtn'); b.textContent = pay ? '+ Receive Payment' : '+ Add Credit'; b.className = 'btn block ' + (pay ? 'ok' : 'red'); b.style.minHeight = '46px'; b.style.marginTop = '6px';
-  if (pay) $('customCategoryRow').hidden = true; else handleItemTypeChange();
+  if (pay) { $('customCategoryRow').hidden = true; if ($('itemType').value.startsWith('stock:')) $('entryRate').value = ''; updateStockHint(); calcTotal(); } else handleItemTypeChange();
 }
-function calcTotal() { $('entryTotal').value = num($('entryQty').value) * num($('entryRate').value) || ''; }
+function calcTotal() { $('entryTotal').value = num($('entryQty').value) * num($('entryRate').value) || ''; updateStockHint(); }
 
 async function addTransaction(type) {
   if (busy) return;
   if (activeCustId == null) return toast('Select a customer first', 'err');
   const mDate = $('manualDate').value, qty = num($('entryQty').value), rate = num($('entryRate').value);
   const total = type === 'Payment' ? rate : qty * rate;
-  if (!(total > 0)) return toast(type === 'Payment' ? 'Enter the amount' : 'Enter quantity and rate', 'err');
+  if (!(total > 0) || (type !== 'Payment' && (!(qty > 0) || !(rate > 0)))) return toast(type === 'Payment' ? 'Enter the amount' : 'Enter a positive quantity and rate', 'err');
   if (!mDate) return toast('Select a date', 'err');
-  let item = 'Cash Received';
+  let item = 'Cash Received', linkedStockKey = '';
   if (type !== 'Payment') {
-    item = $('itemType').value;
+    const selected = $('itemType').value;
+    if (selected.startsWith('stock:')) { linkedStockKey = selected.slice(6); const p = stockCatalog().find(x => x.key === linkedStockKey); item = p ? p.name : ''; }
+    else item = selected;
     if (item === '__new__') {
       item = $('customCategoryInput').value.trim();
       if (!item) return toast('Enter the new category name', 'err');
     }
     if (!item) return toast('Choose an item / category', 'err');
+    const p = linkedStockKey && stockCatalog().find(x => x.key === linkedStockKey);
+    if (p && qty > p.available) toast(p.name + ': stock short by ' + (qty - p.available) + '. Entry will still be saved.', 'err');
   }
   busy = true; $('addBtn').disabled = true;
   try {
     let photo = '';
     const f = $('proofPhoto').files[0];
     if (f) { $('photoStatus').textContent = 'Uploading photo...'; try { photo = await uploadImage(f, ['uploadProgress', 'uploadBarFill', 'uploadPercent']); } catch (e) { toast('Photo upload failed, saving the entry without a photo', 'err'); } $('photoStatus').textContent = ''; }
-    if (type !== 'Payment' && !baseCategories.includes(item) && !customCategories.includes(item)) customCategories.push(item);
-    transactions.push({ id: newId(), custId: activeCustId, sectionId: sid, date: fmtDate(mDate), rawDate: mDate, item, desc: $('entryDesc').value.trim(), qty: type === 'Payment' ? 0 : qty, rate, total, type, photo });
+    if (type !== 'Payment' && !linkedStockKey && !baseCategories.includes(item) && !customCategories.includes(item)) customCategories.push(item);
+    transactions.push({ id: newId(), custId: activeCustId, sectionId: sid, date: fmtDate(mDate), rawDate: mDate, item, stockKey: linkedStockKey || undefined, desc: $('entryDesc').value.trim(), qty: type === 'Payment' ? 0 : qty, rate, total, type, photo });
     if (sync()) {
       ['entryQty', 'entryRate', 'entryDesc', 'entryTotal', 'customCategoryInput'].forEach(i => $(i).value = ''); $('proofPhoto').value = '';
-      renderItemOptions(); if (type !== 'Payment') $('itemType').value = item;
-      renderTransactions(); renderCustomers();
-      toast(type === 'Udhaar' ? '✅ Credit entry added' : '✅ Payment recorded');
+      renderItemOptions(); if (type !== 'Payment') $('itemType').value = linkedStockKey ? 'stock:' + linkedStockKey : item;
+      renderTransactions(); renderCustomers(); renderCurrent(); renderInventory();
+      toast(type === 'Udhaar' ? 'Credit entry added' : 'Payment recorded');
     } else transactions.pop();
   } finally { busy = false; $('addBtn').disabled = false; }
 }
@@ -1478,10 +1536,11 @@ function renderTransactions() {
   $('searchEntryNoResult').hidden = !((term || txFilter !== 'all') && !list.length);
   $('transBody').innerHTML = list.map(t => {
     const u = t.type === 'Udhaar';
-    return '<div class="tx"><div class="ico ' + (u ? 'u' : 'p') + '">' + (u ? '📕' : '📗') + '</div><div class="mid"><b>' + esc(t.item) + '</b><small>' + esc(t.desc || '-') + '</small><small>' + esc(t.date) + '</small></div>' +
+    const stock = t.stockKey ? stockCatalog().find(p => p.key === t.stockKey) : null;
+    return '<div class="tx"><div class="ico ' + (u ? 'u' : 'p') + '">' + (u ? '📕' : '📗') + '</div><div class="mid"><b>' + esc(t.item) + '</b><small>' + esc(t.desc || '-') + '</small><small>' + esc(t.date) + '</small>' + (stock ? '<small class="stock-cell">Stock · ' + esc(stockQtyLabel(stock.available)) + '</small>' : '') + '</div>' +
       '<div class="amt num" style="color:' + (u ? 'var(--red)' : 'var(--ok)') + '">' + (u ? '' : '+ ') + money(t.total) + '<small>' + (u ? (t.qty || '-') + ' × ' + t.rate : 'Payment') + '</small></div>' +
       (t.photo ? '<img class="thumb zoomable" src="' + esc(t.photo) + '" alt="Proof" loading="lazy">' : '') +
-      '<div class="acts">' + (u ? '' : '<button class="btn ghost sm" data-act="receipt" data-id="' + esc(t.id) + '" aria-label="Send receipt" title="Send receipt on WhatsApp">🧾</button>') + '<button class="btn ghost sm" data-act="edit" data-id="' + esc(t.id) + '" aria-label="Edit">✎</button><button class="btn ghost sm" data-act="del" data-id="' + esc(t.id) + '" aria-label="Delete">🗑</button></div></div>';
+      '<div class="acts">' + (t.billId ? '<button class="btn ghost sm" data-act="bill" data-id="' + esc(t.billId) + '" aria-label="Open linked bill" title="Open linked bill">🧾</button>' : '') + (u ? '' : '<button class="btn ghost sm" data-act="receipt" data-id="' + esc(t.id) + '" aria-label="Send receipt" title="Send receipt on WhatsApp">🧾</button>') + '<button class="btn ghost sm" data-act="edit" data-id="' + esc(t.id) + '" aria-label="Edit">✎</button><button class="btn ghost sm" data-act="del" data-id="' + esc(t.id) + '" aria-label="Delete">🗑</button></div></div>';
   }).join('') || (all.length ? '' : '<div class="empty"><b>No entries in this ledger yet</b>Add the first entry above.</div>');
   const s = sumT(all);
   $('sumUdhaar').textContent = money(s.u); $('sumPaid').textContent = money(s.p); $('sumBalance').textContent = money(s.b);
@@ -1494,7 +1553,7 @@ $('txChips').addEventListener('click', e => { const c = e.target.closest('.chip'
 $('transBody').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const id = b.dataset.id;
-  if (b.dataset.act === 'edit') openEdit(id); else if (b.dataset.act === 'receipt') sendReceipt(id); else deleteTrans(id);
+  if (b.dataset.act === 'edit') openEdit(id); else if (b.dataset.act === 'receipt') sendReceipt(id); else if (b.dataset.act === 'bill') { showView('bill'); billOpen(id); } else deleteTrans(id);
 });
 
 // ---- payment receipt (read-only, opens WhatsApp) ----
@@ -1519,11 +1578,20 @@ function openEdit(id) {
 function etCalc() { const t = txById(editId); if (!t) return; $('etTotal').value = t.type === 'Payment' ? num($('etRate').value) : num($('etQty').value) * num($('etRate').value); }
 function saveEdit() {
   const t = txById(editId); if (!t) return;
-  const tot = num($('etTotal').value); if (!(tot > 0)) return toast('Enter a valid total', 'err');
   const d = $('etDate').value; if (!d) return toast('Select a date', 'err');
-  if (t.type !== 'Payment') { if (!$('etItem').value.trim()) return toast('Enter the item', 'err'); t.item = $('etItem').value.trim(); t.qty = num($('etQty').value); }
-  t.rate = num($('etRate').value); t.total = tot; t.desc = $('etDesc').value.trim(); t.rawDate = d; t.date = fmtDate(d);
-  if (sync()) { closeModal('editModal'); renderTransactions(); renderCustomers(); toast('✅ Entry updated'); }
+  if (t.type !== 'Payment') {
+    const item = $('etItem').value.trim(), qty = num($('etQty').value), rate = num($('etRate').value);
+    if (!item) return toast('Enter the item', 'err');
+    if (!(qty > 0) || !(rate > 0)) return toast('Enter a positive quantity and rate', 'err');
+    const linked = stockProduct(item), oldKey = t.stockKey;
+    t.item = item; t.qty = qty; t.stockKey = linked ? linked.key : (oldKey && stockKey(item) === oldKey ? oldKey : undefined);
+    t.rate = rate; t.total = qty * rate;
+  } else {
+    const total = num($('etRate').value); if (!(total > 0)) return toast('Enter a valid payment amount', 'err');
+    t.rate = total; t.total = total;
+  }
+  t.desc = $('etDesc').value.trim(); t.rawDate = d; t.date = fmtDate(d);
+  if (sync()) { closeModal('editModal'); renderTransactions(); renderCustomers(); renderItemOptions(); renderInventory(); toast('Entry updated'); }
 }
 function trashPush(kind, data) { extra.trash.unshift({ id: newId(), kind, data, at: new Date().toISOString() }); }
 function deleteTrans(id) {
@@ -1531,7 +1599,7 @@ function deleteTrans(id) {
   showConfirm('Delete entry', 'This ' + money(t.total) + ' entry will be deleted. You can restore it from the Recycle Bin.', () => {
     trashPush('transaction', t); syncExtra();
     const tid = t.id; transactions = transactions.filter(x => x.id !== tid);
-    if (sync()) { renderTransactions(); renderCustomers(); toast('Entry moved to the Recycle Bin'); }
+    if (sync()) { renderTransactions(); renderCustomers(); renderItemOptions(); renderInventory(); toast('Entry moved to the Recycle Bin'); }
   }, 'Yes, delete');
 }
 function clearAllEntries() {
@@ -1728,19 +1796,35 @@ async function addInventoryItem() {
     if (f) { try { billPhoto = await uploadImage(f, ['invUploadProgress', 'invUploadBarFill', 'invUploadPercent']); } catch (e) { toast('Bill photo upload fail', 'err'); } }
     const now = new Date();
     items.push({ id: String(newId()), name, details, qty: calc.qty, totalCost: calc.totalCost, freight: calc.freight, marginPct: calc.marginPct, unitCost: Math.round(calc.unitCost * 100) / 100, saleRate: Math.round(calc.saleRate * 100) / 100, billPhoto, date: now.toLocaleDateString('en-GB'), rawDate: localRaw(now) });
-    if (sync()) { ['invName', 'invDetails', 'invQty', 'invTotalCost', 'invFreight'].forEach(i => $(i).value = ''); $('invMargin').value = '10'; $('invBillPhoto').value = ''; calcInventoryRate(); renderInventory(); toast('✅ Stock entry saved'); } else items.pop();
+    if (sync()) { ['invName', 'invDetails', 'invQty', 'invTotalCost', 'invFreight'].forEach(i => $(i).value = ''); $('invMargin').value = '10'; $('invBillPhoto').value = ''; calcInventoryRate(); renderInventory(); renderItemOptions(); renderBillItemList(); toast('Stock entry saved'); } else items.pop();
   } finally { busy = false; $('invSaveBtn').disabled = false; }
 }
+function renderStockOverview() {
+  const catalog = stockCatalog(), unavailable = catalog.filter(p => p.available <= 0).sort((a, b) => a.available - b.available);
+  const units = catalog.reduce((sum, p) => sum + Math.max(0, p.available), 0);
+  $('stockOverview').innerHTML = '<div class="kpi"><small>Stock items</small><b>' + catalog.length + '</b></div>' +
+    '<div class="kpi"><small>Units available</small><b class="num">' + units + '</b></div>' +
+    '<div class="kpi' + (unavailable.length ? ' alert' : '') + '"><small>Out / short</small><b>' + unavailable.length + '</b></div>' +
+    (unavailable.length ? '<div class="restock-list"><b>Needs restocking</b>' + unavailable.slice(0, 8).map(p => '<div class="restock-row"><span><b>' + esc(p.name) + '</b><small class="stock-cell low" style="display:block">' + esc(stockQtyLabel(p.available)) + '</small></span><button class="btn ghost sm" data-restock-key="' + esc(p.key) + '">Add stock</button></div>').join('') + '</div>' : '');
+}
+function stockRestock(key) {
+  const product = stockCatalog().find(p => p.key === key); if (!product) return;
+  $('invName').value = product.name; $('invQty').focus();
+  $('invName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast('Enter the new received quantity and cost to replenish ' + product.name);
+}
 function renderInventory() {
-  const s = ($('invSearch').value || '').toLowerCase();
+  const s = ($('invSearch').value || '').toLowerCase(), catalog = stockCatalog();
+  renderStockOverview();
   const list = items.filter(it => !s || String(it.name || '').toLowerCase().includes(s) || String(it.details || '').toLowerCase().includes(s)).sort((a, b) => String(b.rawDate || '').localeCompare(String(a.rawDate || '')) || num(b.id) - num(a.id));
   $('invCount').textContent = '(' + list.length + ')';
-  $('inventoryTableBody').innerHTML = list.map(it => '<tr><td>' + esc(it.date || '-') + '</td><td><b>' + esc(it.name) + '</b></td><td>' + esc(it.details || '-') + '</td><td class="num">' + esc(it.qty) + '</td><td class="num">' + money(it.unitCost) + '</td><td class="num okc" style="font-weight:800">' + money(it.saleRate) + '</td><td>' + (it.billPhoto ? '<img class="thumb zoomable" src="' + esc(it.billPhoto) + '" alt="Bill" loading="lazy">' : '-') + '</td><td><div style="display:flex;gap:5px">' + (it.billPhoto ? '<a class="btn ghost sm" href="' + esc(it.billPhoto) + '" download="Bill_' + esc(it.name) + '.jpg" target="_blank" rel="noopener" aria-label="Download bill">⬇</a>' : '') + '<button class="btn red sm" data-id="' + esc(it.id) + '" aria-label="Delete">✕</button></div></td></tr>').join('') || '<tr><td colspan="8" class="empty">No stock entries yet</td></tr>';
+  $('inventoryTableBody').innerHTML = list.map(it => { const p = catalog.find(x => x.key === stockKey(it.name)); return '<tr><td>' + esc(it.date || '-') + '</td><td><b>' + esc(it.name) + '</b></td><td>' + esc(it.details || '-') + '</td><td class="num">' + esc(it.qty) + '</td><td class="stock-cell' + (p && p.available <= 0 ? ' low' : '') + '">' + (p ? esc(stockQtyLabel(p.available)) : '-') + '</td><td class="num">' + money(it.unitCost) + '</td><td class="num okc" style="font-weight:800">' + money(it.saleRate) + '</td><td>' + (it.billPhoto ? '<img class="thumb zoomable" src="' + esc(it.billPhoto) + '" alt="Bill" loading="lazy">' : '-') + '</td><td><div style="display:flex;gap:5px">' + (it.billPhoto ? '<a class="btn ghost sm" href="' + esc(it.billPhoto) + '" download="Bill_' + esc(it.name) + '.jpg" target="_blank" rel="noopener" aria-label="Download bill">⬇</a>' : '') + '<button class="btn red sm" data-id="' + esc(it.id) + '" aria-label="Delete">✕</button></div></td></tr>'; }).join('') || '<tr><td colspan="9" class="empty">No stock entries yet</td></tr>';
 }
+$('stockOverview').addEventListener('click', e => { const b = e.target.closest('button[data-restock-key]'); if (b) stockRestock(b.dataset.restockKey); });
 $('inventoryTableBody').addEventListener('click', e => {
   const b = e.target.closest('button[data-id]'); if (!b) return;
   const it = items.find(x => String(x.id) === b.dataset.id); if (!it) return;
-  showConfirm('Delete stock entry', 'The entry for ' + it.name + ' will be deleted. You can restore it from the Recycle Bin.', () => { trashPush('item', it); syncExtra(); const iid = String(it.id); items = items.filter(x => String(x.id) !== iid); if (sync()) { renderInventory(); toast('Entry moved to the Recycle Bin'); } }, 'Yes, delete');
+  showConfirm('Delete stock entry', 'The entry for ' + it.name + ' will be deleted. You can restore it from the Recycle Bin.', () => { trashPush('item', it); syncExtra(); const iid = String(it.id); items = items.filter(x => String(x.id) !== iid); if (sync()) { renderInventory(); renderItemOptions(); renderBillItemList(); toast('Entry moved to the Recycle Bin'); } }, 'Yes, delete');
 });
 
 // =====================================================================
@@ -2045,10 +2129,10 @@ function billCollect() {
   const b = {
     type: billType, rawDate: $('blDate').value || localRaw(), note: $('blNote').value.trim(),
     code: school ? $('blCode').value.trim() : '', name: (school ? $('blSchool') : $('blCustName')).value.trim(), phone: school ? '' : $('blPhone').value.trim(),
-    rows: blRows.map(r => ({ item: String(r.item || '').trim(), qty: r.qty === '' ? '' : num(r.qty), rate: r.rate === '' ? '' : num(r.rate) })),
+    rows: blRows.map(r => { const item = String(r.item || '').trim(), product = stockProduct(item); return { item, qty: r.qty === '' ? '' : num(r.qty), rate: r.rate === '' ? '' : num(r.rate), stockKey: product ? product.key : (r.stockKey && stockKey(item) === r.stockKey ? r.stockKey : '') }; }),
     discount: $('blDisc').value === '' ? 0 : num($('blDisc').value), paid: $('blPaid').value === '' ? null : num($('blPaid').value)
   };
-  if (billKeep) { b.id = billKeep.id; b.no = billKeep.no; b.createdAt = billKeep.createdAt; }
+  if (billKeep) { b.id = billKeep.id; b.no = billKeep.no; b.createdAt = billKeep.createdAt; const previous = extra.bills.find(x => String(x.id) === String(billKeep.id)); if (previous && previous.ledger) b.ledger = previous.ledger; }
   return b;
 }
 function billSetType(t) {
@@ -2056,28 +2140,39 @@ function billSetType(t) {
   document.querySelectorAll('#blType button').forEach(x => x.classList.toggle('on', x.dataset.t === billType));
   $('blSchoolBox').hidden = billType !== 'school'; $('blCustBox').hidden = billType !== 'customer'; billRefresh();
 }
+function billStockHint(r) {
+  const product = stockProduct(r.item), availableProduct = product && stockCatalog(billEditId).find(p => p.key === product.key);
+  const available = product ? (availableProduct ? availableProduct.available : (billEditId != null ? 0 : product.available)) : null;
+  if (!product) return '';
+  const short = available <= 0 || num(r.qty) > available;
+  return '<small class="bstock stock-cell' + (short ? ' low' : '') + '">' + esc(product.name) + ' · ' + esc(stockQtyLabel(available)) + (short ? ' · shortfall allowed' : '') + '</small>';
+}
 function billRenderRows() {
-  $('blRows').innerHTML = blRows.map((r, i) => '<div class="brow" data-i="' + i + '"><input class="field bi" list="billItemList" placeholder="Item (e.g. Copy, Notebook, Uniform)" autocomplete="off" value="' + esc(r.item) + '">' +
+  $('blRows').innerHTML = blRows.map((r, i) => '<div class="brow" data-i="' + i + '"><input class="field bi" list="billItemList" placeholder="Item (e.g. Copy, Notebook, Uniform)" autocomplete="off" value="' + esc(r.item) + '">' + billStockHint(r) +
     '<input class="field bq" type="number" inputmode="decimal" placeholder="Qty" value="' + esc(r.qty) + '"><input class="field br" type="number" inputmode="decimal" placeholder="Rate" value="' + esc(r.rate) + '">' +
     '<div class="bam num">' + billFmt(num(r.qty) * num(r.rate)) + '</div><button class="btn ghost sm" data-x="1" aria-label="Remove item">✕</button></div>').join('');
 }
-function billAddRow() { blRows.push({ item: '', qty: '', rate: '' }); billRenderRows(); const l = $('blRows').querySelectorAll('.bi'); if (l.length) l[l.length - 1].focus(); billRefresh(); }
+function billAddRow() { blRows.push({ item: '', qty: '', rate: '', stockKey: '' }); billRenderRows(); const l = $('blRows').querySelectorAll('.bi'); if (l.length) l[l.length - 1].focus(); billRefresh(); }
 $('blRows').addEventListener('input', e => {
   const row = e.target.closest('.brow'); if (!row) return; const r = blRows[+row.dataset.i]; if (!r) return;
   if (e.target.classList.contains('bi')) r.item = e.target.value; else if (e.target.classList.contains('bq')) r.qty = e.target.value; else if (e.target.classList.contains('br')) r.rate = e.target.value;
-  row.querySelector('.bam').textContent = billFmt(num(r.qty) * num(r.rate)); billRefresh();
+  row.querySelector('.bam').textContent = billFmt(num(r.qty) * num(r.rate));
+  const hint = row.querySelector('.bstock'); if (hint) hint.outerHTML = billStockHint(r); else if (billStockHint(r)) row.insertAdjacentHTML('beforeend', billStockHint(r));
+  billRefresh();
 });
-$('blRows').addEventListener('change', e => {   // picking a stock item fills its sale rate
+$('blRows').addEventListener('change', e => {
   const row = e.target.closest('.brow'); if (!row || !e.target.classList.contains('bi')) return;
-  const r = blRows[+row.dataset.i], it = items.find(x => String(x.name || '').toLowerCase() === String(r.item || '').trim().toLowerCase());
-  if (it && num(it.saleRate) > 0 && (r.rate === '' || r.rate == null)) { r.rate = String(Math.round(num(it.saleRate))); row.querySelector('.br').value = r.rate; row.querySelector('.bam').textContent = billFmt(num(r.qty) * num(r.rate)); billRefresh(); }
+  const r = blRows[+row.dataset.i], product = stockProduct(r.item);
+  r.stockKey = product ? product.key : '';
+  if (product && num(product.rate) > 0) { r.rate = String(Math.round(product.rate)); row.querySelector('.br').value = r.rate; }
+  billRenderRows(); billRefresh();
 });
 $('blRows').addEventListener('click', e => {
   const x = e.target.closest('button[data-x]'); if (!x) return; const i = +x.closest('.brow').dataset.i;
   blRows.splice(i, 1); if (!blRows.length) blRows.push({ item: '', qty: '', rate: '' }); billRenderRows(); billRefresh();
 });
 function renderBillItemList() {
-  const names = new Set(); items.forEach(i => i && i.name && names.add(String(i.name))); extra.bills.forEach(b => toArr(b.rows).forEach(r => r && r.item && names.add(String(r.item))));
+  const names = new Set(); items.forEach(i => i && i.name && names.add(String(i.name))); stockCatalog().forEach(p => names.add(p.name)); extra.bills.forEach(b => toArr(b.rows).forEach(r => r && r.item && names.add(String(r.item))));
   $('billItemList').innerHTML = Array.from(names).slice(0, 300).map(n => '<option value="' + esc(n) + '"></option>').join('');
 }
 function billRefresh() {
@@ -2096,7 +2191,7 @@ function billFill(b) {
   $('blCode').value = b ? b.code || '' : ''; $('blSchool').value = b && billType === 'school' ? b.name || '' : ''; $('blCustName').value = b && billType === 'customer' ? b.name || '' : ''; $('blPhone').value = b ? b.phone || '' : '';
   $('blDate').value = b ? b.rawDate || localRaw() : localRaw(); $('blNote').value = b ? b.note || '' : '';
   $('blDisc').value = b && num(b.discount) ? b.discount : ''; $('blPaid').value = b && b.paid != null ? b.paid : '';
-  blRows = b && toArr(b.rows).length ? toArr(b.rows).map(r => ({ item: r.item || '', qty: r.qty === '' ? '' : String(r.qty), rate: r.rate === '' ? '' : String(r.rate) })) : [{ item: '', qty: '', rate: '' }];
+  blRows = b && toArr(b.rows).length ? toArr(b.rows).map(r => ({ item: r.item || '', qty: r.qty === '' ? '' : String(r.qty), rate: r.rate === '' ? '' : String(r.rate), stockKey: r.stockKey || '' })) : [{ item: '', qty: '', rate: '', stockKey: '' }];
   $('blTitle').textContent = b ? 'Edit Bill #' + billNoTxt(b) : 'New Bill'; $('blSaveBtn').textContent = b ? '💾 Update' : '💾 Save'; $('blDelBtn').hidden = !b;
   $('blPaper').value = billPaper(); $('blPay').value = billPayOn() ? '1' : '0'; billQrUiRefresh(); billRenderLedgerBox(); billRenderRows(); billSetType(billType); renderBillItemList();
 }
@@ -2109,13 +2204,15 @@ function billSave(after) {
   const b = billCollect(), rows = b.rows.filter(r => r.item || num(r.qty) || num(r.rate));
   if (b.type === 'school' && !b.name) return toast('Enter the school / academy name', 'err');
   if (!rows.length) return toast('Add at least one item', 'err');
-  if (rows.some(r => !r.item || !(num(r.qty) > 0) || r.rate === '' || num(r.rate) < 0)) return toast('Every item needs a name, quantity and rate', 'err');
+  if (rows.some(r => !r.item || !(num(r.qty) > 0) || !(num(r.rate) > 0))) return toast('Every item needs a name, positive quantity and positive rate', 'err');
   b.rows = rows;
   const old = billEditId != null ? extra.bills.find(x => String(x.id) === String(billEditId)) : null;
   if (old) { b.id = old.id; b.no = old.no; b.createdAt = old.createdAt; b.updatedAt = new Date().toISOString(); Object.keys(old).forEach(k => delete old[k]); Object.assign(old, b); }
   else { b.id = newId(); b.no = nextBillNo(); b.createdAt = new Date().toISOString(); extra.bills.push(b); }
+  const linkedTx = b.ledger && transactions.find(x => String(x.id) === String(b.ledger.txId));
+  if (linkedTx && String(linkedTx.billId) !== String(b.id)) { linkedTx.billId = b.id; if (!sync()) return; }
   if (!syncExtra()) return;
-  const saved = extra.bills.find(x => x.id === b.id); billFill(saved); renderBillList(); toast('✅ Bill #' + billNoTxt(saved) + ' saved');
+  const saved = extra.bills.find(x => x.id === b.id); billFill(saved); renderBillList(); renderInventory(); renderItemOptions(); toast('Bill #' + billNoTxt(saved) + ' saved');
   if (after === 'print') billPrint(saved); else if (after === 'pdf') billPdf(saved);
 }
 function billDelete() {
@@ -2123,7 +2220,7 @@ function billDelete() {
   const b = extra.bills.find(x => String(x.id) === String(billEditId)); if (!b) return;
   showConfirm('Delete bill', 'Bill #' + billNoTxt(b) + ' (' + money(billTotals(b).total) + ') will be deleted. You can restore it from the Recycle Bin.', () => {
     const bid = b.id; trashPush('bill', b); extra.bills = extra.bills.filter(x => x.id !== bid);
-    if (syncExtra()) { billBack(); toast('Bill deleted'); }
+    if (syncExtra()) { billBack(); renderInventory(); renderItemOptions(); toast('Bill deleted'); }
   }, 'Yes, delete');
 }
 function renderBillList() {
@@ -2172,9 +2269,13 @@ function billLedgerInfo(b) {
 function billRenderLedgerBox() {
   const box = $('blLedgerBox'), b = billSaved(); if (!b) { box.hidden = true; return; }
   const t = billTotals(b), info = billLedgerInfo(b);
-  if (info) { box.hidden = false; box.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:var(--green-soft);color:var(--ink);font-weight:700;font-size:13px">✅ ' + money(info.tx.total) + ' added to the ledger of <b>' + esc(info.cust ? info.cust.name : 'customer') + '</b></div>'; }
+  if (info) { box.hidden = false; box.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:var(--green-soft);color:var(--ink);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span>' + money(info.tx.total) + ' added to the ledger of <b>' + esc(info.cust ? info.cust.name : 'customer') + '</b></span><button class="btn ghost sm" onclick="billLedgerView()">Open ledger</button></div>'; }
   else if (t.bal > 0) { box.hidden = false; box.innerHTML = '<button class="btn brass block" onclick="billLedgerOpen()">📒 Add remaining ' + money(t.bal) + ' to Ledger (Udhaar)</button>'; }
   else box.hidden = true;
+}
+function billLedgerView() {
+  const b = billSaved(), info = billLedgerInfo(b); if (!info) return;
+  activeCustId = info.tx.custId; sid = info.tx.sectionId || 'main'; showView('khatta');
 }
 function billLedgerOpen() {
   const b = billSaved(); if (!b) return toast('Save the bill first', 'err');
@@ -2199,7 +2300,7 @@ function billLedgerSave() {
     const ph = $('blLgPhone').value.trim(); if (!ph) return toast('Enter the WhatsApp number for the new customer', 'err');
     c = { id: newId(), name, phone: ph, org: '', owner: '', addr: '', note: b.type === 'school' && b.code ? 'MS Code: ' + b.code : '' }; customers.push(c); created = true;
   }
-  const tx = { id: newId(), custId: c.id, sectionId: 'main', date: fmtDate(b.rawDate), rawDate: b.rawDate, item: 'Direct Bill', desc: 'Bill #' + billNoTxt(b) + ' (total ' + money(t.total) + ', received ' + money(t.paid) + ')', qty: 1, rate: t.bal, total: t.bal, type: 'Udhaar', photo: '' };
+  const tx = { id: newId(), billId: b.id, custId: c.id, sectionId: 'main', date: fmtDate(b.rawDate), rawDate: b.rawDate, item: 'Direct Bill', desc: 'Bill #' + billNoTxt(b) + ' (total ' + money(t.total) + ', received ' + money(t.paid) + ')', qty: 1, rate: t.bal, total: t.bal, type: 'Udhaar', photo: '' };
   transactions.push(tx);
   if (!sync()) { transactions = transactions.filter(x => x.id !== tx.id); if (created) customers = customers.filter(x => x.id !== c.id); return; }
   b.ledger = { custId: c.id, txId: tx.id }; syncExtra();
