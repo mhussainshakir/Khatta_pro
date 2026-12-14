@@ -138,6 +138,28 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 .newband .tile .ic{background:var(--brass-soft)}
 .badge-new{background:var(--brass);color:#1d1604;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px}
 
+/* ---------- inbox ---------- */
+.ibmain{padding:0!important;overflow:hidden!important;display:flex;flex-direction:column}
+.ibchat{display:flex;flex-direction:column;flex:1;min-height:0}.ibchat[hidden]{display:none}
+.ibhead{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.ibhead .who{flex:1;min-width:0}.ibhead .who h2{font-size:16px;overflow-wrap:anywhere}
+.ibmsgs{flex:1;min-height:0;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.bub{position:relative;max-width:84%;width:fit-content;padding:8px 11px;border-radius:15px;margin:5px 0;line-height:1.38;word-break:break-word;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-top-left-radius:4px}
+.bub.me{margin-left:auto;background:var(--green-2);color:#fff;border-color:transparent;border-top-left-radius:15px;border-top-right-radius:4px}
+.bub small{display:block;opacity:.7;font-size:10.5px;margin-top:3px;text-align:right}
+.bub img,.bub video{max-width:100%;border-radius:10px;display:block}
+.bub a{color:inherit;font-weight:700}
+.bub .fc{display:flex;gap:8px;align-items:center;white-space:normal}.bub .fc .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
+.bub .bx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:11px;cursor:pointer;opacity:.0;display:grid;place-items:center}
+.bub:hover .bx,.bub .bx:focus{opacity:1}@media (pointer:coarse){.bub .bx{opacity:.7}}
+.ibbar{flex:none;background:var(--card);border-top:1px solid var(--line);padding:8px}
+.ibbar .row2{display:flex;gap:8px;align-items:flex-end}
+.ibbar textarea{flex:1;resize:none;max-height:120px;padding:10px 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font-size:15px;line-height:1.3;font-family:inherit}
+.ibbtn{flex:none;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--field);font-size:19px;cursor:pointer;display:grid;place-items:center}
+.ibbtn.go{background:var(--green-2);color:#fff;border-color:var(--green-2)}.ibbtn:disabled{opacity:.5}
+.ibstat{display:none;font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px 6px}.ibstat.on{display:block}
+.ibprog{height:5px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.ibprog i{display:block;height:100%;width:0;background:var(--green-2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok)}
 /* ---------- direct bill ---------- */
 .brow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .brow .bi{grid-column:1/-1}.brow .bam{align-self:center;text-align:right;font-weight:800;font-size:13px;min-width:56px}
@@ -406,6 +428,7 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
         <button class="tile" onclick="openCloud()"><div class="ic">☁️</div><b>Cloud</b><small>Upload and search photos / files</small></button>
         <button class="tile" onclick="showView('archive')"><div class="ic">🗂️</div><b>Lifetime Record</b><small>Cleared entries, date search, PDF</small></button>
         <button class="tile" onclick="showView('inventory')"><div class="ic">📦</div><b>Inventory / Stock</b><small>New stock, rates, freight, bill photo</small></button>
+        <button class="tile" id="ibTile" style="display:none" onclick="showView('inbox')"><div class="ic">📥</div><b>Inbox <span class="badge-new" id="ibBadge" hidden>0</span></b><small>Messages and files from customers</small></button>
         <button class="tile" onclick="showView('bill')"><div class="ic">🧾</div><b>Direct Bill</b><small>Quick token bill for school, academy or customer</small></button>
       </div>
 
@@ -592,6 +615,37 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
       </div>
       <div class="card" style="padding:0" id="wsList"></div>
     </div></div>
+  </section>
+
+  <section class="view" id="v-inbox">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>📥 Inbox</h1></header>
+    <div class="split" id="ibSplit">
+      <aside class="side">
+        <div class="side-head"><input class="field" id="ibSearch" placeholder="🔍 Name, ID or phone..." oninput="renderInboxList()"></div>
+        <div class="side-list" id="ibList"></div>
+      </aside>
+      <div class="main ibmain">
+        <div class="empty" id="ibEmpty"><b>Customer messages</b>Pick a chat from the list. Files and photos they send arrive here in full quality.</div>
+        <div class="ibchat" id="ibChat" hidden>
+          <div class="ibhead">
+            <button class="btn ghost sm backlink" onclick="ibClose()">← Chats</button>
+            <div class="who"><h2 id="ibName"></h2><small class="muted" id="ibSub"></small></div>
+            <button class="btn ghost sm" id="ibBlockBtn" onclick="ibToggleBlock()">🚫 Block</button>
+            <button class="btn red sm" onclick="ibDeleteChat()">🗑 Delete chat</button>
+          </div>
+          <div class="ibmsgs" id="ibMsgs"></div>
+          <div class="ibbar">
+            <div class="ibstat" id="ibStat"><span id="ibStatTxt"></span><div class="ibprog"><i id="ibStatBar"></i></div></div>
+            <div class="row2">
+              <input type="file" id="ibFile" multiple hidden onchange="ibPickFiles(this)">
+              <button class="ibbtn" id="ibAttach" aria-label="Send photos or files" onclick="$('ibFile').click()">📎</button>
+              <textarea id="ibTxt" rows="1" placeholder="Write a reply..." maxlength="2000"></textarea>
+              <button class="ibbtn go" id="ibSend" aria-label="Send" onclick="ibSendText()">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="v-bill">
@@ -988,7 +1042,7 @@ async function resolveAccess(u) {
   if (a && a.active === true && (a.role === 'staff' || a.role === 'viewer')) return { role: a.role };
   return { role: null };
 }
-function applyRole(r) { myRole = r; readOnly = r === 'viewer'; }
+function applyRole(r) { myRole = r; readOnly = r === 'viewer'; const t = $('ibTile'); if (t) t.style.display = r === 'owner' ? '' : 'none'; if (r === 'owner') startInbox(); }
 async function pinStage(u) {
   const old = ls.get('hh_main_pin');
   if (old && !ls.get(K_PIN) && /^\d{4,12}$/.test(old)) await storePin(old, u.uid);   // keep the PIN you already had, but scrambled
@@ -1065,7 +1119,7 @@ async function changePin() {
 function setAutoLock(v) { try { localStorage.setItem('hh_autolock', v); } catch (e) {} toast(v === '0' ? 'Auto-lock off' : 'Auto-lock ' + v + ' minutes'); }
 
 // ---------- navigation ----------
-const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home' };
+const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home', inbox: 'home' };
 function showView(v, replace) {
   currentView = v;
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
@@ -1090,17 +1144,19 @@ function renderCurrent() {
     case 'wasooli': renderWasooli(); break;
     case 'cashbook': renderCashbook(); break;
     case 'bill': renderBillList(); break;
+    case 'inbox': renderInboxList(); break;
     case 'aging': renderAging(); break;
     case 'trash': renderTrash(); break;
     case 'settings': renderWaSettings(); break;
   }
 }
-function goHome() { billActive = false; $('billSplit').classList.remove('has-active'); activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); $('rcSplit').classList.remove('has-active'); showView('home'); }
+function goHome() { ibClose(); billActive = false; $('billSplit').classList.remove('has-active'); activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); $('rcSplit').classList.remove('has-active'); showView('home'); }
 function goFeatures() { showView('home'); setTimeout(() => { const n = document.querySelector('.newband'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
 function openCloud() { showView('cloud'); }
 window.addEventListener('popstate', () => {
   if (!unlocked) return;
   if (currentView === 'bill' && billActive) { billBack(); return; }
+  if (currentView === 'inbox' && ibActive) { ibClose(); return; }
   if (currentView === 'khatta' && activeCustId != null) { deselectCust(true); return; }
   if (currentView === 'record' && recordActiveCustId != null) { recordActiveCustId = null; $('rcSplit').classList.remove('has-active'); renderRecordCustomers(); $('recordCardArea').hidden = true; $('recordPlaceholder').hidden = false; return; }
   if (currentView !== 'home') { activeCustId = null; recordActiveCustId = null; $('khSplit').classList.remove('has-active'); showView('home', true); }
@@ -2148,6 +2204,127 @@ function billLedgerSave() {
   if (!sync()) { transactions = transactions.filter(x => x.id !== tx.id); if (created) customers = customers.filter(x => x.id !== c.id); return; }
   b.ledger = { custId: c.id, txId: tx.id }; syncExtra();
   closeModal('billLedgerModal'); billRenderLedgerBox(); renderHome(); toast('✅ Added to the ledger of ' + c.name);
+}
+
+// =====================================================================
+// INBOX: messages and files that customers send from the send-site
+// =====================================================================
+const IB_CLOUD = { cloudName: 'pukij92j', uploadPreset: 'h-h book center' };   // same Cloudinary account as the Cloud app
+let ibMeta = {}, ibStarted = false, ibGot = false, ibUid = null, ibOff = null, ibActive = false, ibBusy = false;
+const ibOkUrl = u => typeof u === 'string' && /^https:\/\/res\.cloudinary\.com\//.test(u);
+const ibSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const ibWhen = t => { if (!t) return ''; const d = new Date(t), n = new Date(), hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? hm : d.toLocaleDateString('en-GB') + ' ' + hm; };
+const ibUnread = m => !!m && m.lastFrom === 'c' && num(m.lastT) > num(m.ownerRead);
+function startInbox() {
+  if (!FB || ibStarted) return; ibStarted = true;
+  db.ref('inbox_meta').on('value', snap => {
+    const nu = snap.val() || {};
+    if (ibGot) Object.keys(nu).forEach(uid => { const n = nu[uid], o = ibMeta[uid]; if (n && n.lastFrom === 'c' && num(n.lastT) > num(o ? o.lastT : 0) && !(ibActive && uid === ibUid)) toast('📥 New message from ' + (n.name || 'a customer')); });
+    ibGot = true; ibMeta = nu; updateInboxBadge(); if (currentView === 'inbox') renderInboxList(); if (ibActive) ibFill();
+  }, () => { ibStarted = false; });   // no permission (not the owner)
+}
+function updateInboxBadge() { const n = Object.values(ibMeta).filter(ibUnread).length, b = $('ibBadge'); if (!b) return; b.hidden = !n; b.textContent = n; }
+function renderInboxList() {
+  if (!$('ibList')) return;
+  const q = $('ibSearch').value.trim().toLowerCase();
+  const rows = Object.keys(ibMeta).map(uid => Object.assign({ uid }, ibMeta[uid])).filter(m => m && (!q || [m.name, m.code, m.phone].join(' ').toLowerCase().includes(q))).sort((a, b) => num(b.lastT || b.createdAt) - num(a.lastT || a.createdAt));
+  $('ibList').innerHTML = rows.length ? rows.map(m => { const un = ibUnread(m); return '<div class="cust' + (ibActive && m.uid === ibUid ? ' act' : '') + '" data-uid="' + esc(m.uid) + '"><div class="av">' + esc(String(m.name || '?').trim().charAt(0).toUpperCase()) + '</div><div class="nm"' + (un ? ' style="font-weight:800"' : '') + '>' + esc(m.name || 'Unknown') + (m.blocked ? ' 🚫' : '') + '<small>' + esc(m.last ? (m.lastFrom === 'o' ? 'You: ' : '') + m.last : 'No messages yet') + '</small></div><div style="text-align:right;font-size:11px;color:var(--muted)">' + esc(ibWhen(m.lastT)) + (un ? '<br><span class="dot"></span>' : '') + '</div></div>'; }).join('') : '<div class="empty"><b>No chats yet</b>When someone opens your send link and writes, their chat appears here.</div>';
+}
+$('ibList').addEventListener('click', e => { const el = e.target.closest('[data-uid]'); if (el) ibOpen(el.dataset.uid); });
+function ibShow(on) { ibActive = on; $('ibSplit').classList.toggle('has-active', on); $('ibChat').hidden = !on; $('ibEmpty').hidden = on; }
+function ibFill() {
+  const m = ibMeta[ibUid]; if (!m) return;
+  $('ibName').textContent = m.name || 'Unknown'; $('ibSub').textContent = 'ID ' + (m.code || '-') + (m.phone ? ' · ' + m.phone : '');
+  $('ibBlockBtn').textContent = m.blocked ? '✅ Unblock' : '🚫 Block';
+}
+function ibOpen(uid) {
+  if (ibOff) { ibOff(); ibOff = null; }
+  ibUid = uid; $('ibMsgs').dataset.uid = ''; ibShow(true); ibFill();
+  const ref = db.ref('inbox_msgs/' + uid).limitToLast(200);
+  const cb = ref.on('value', snap => { ibRenderMsgs(snap); ibMarkRead(); }, e => toast('Could not load the chat: ' + e.message, 'err'));
+  ibOff = () => ref.off('value', cb); renderInboxList(); setTimeout(() => { try { $('ibTxt').focus(); } catch (e) {} }, 60);
+}
+function ibClose() {
+  if (ibOff) { ibOff(); ibOff = null; } ibUid = null;
+  if ($('ibChat')) ibShow(false); if (currentView === 'inbox') renderInboxList();
+}
+function ibMarkRead() { const m = ibMeta[ibUid]; if (m && ibUnread(m)) db.ref('inbox_meta/' + ibUid + '/ownerRead').set(firebase.database.ServerValue.TIMESTAMP).catch(() => {}); }
+function ibLink(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'); }
+function ibBubble(key, m) {
+  const f = m.file; let body = '';
+  if (f && ibOkUrl(f.url)) {
+    const nm = esc(f.name || 'file'), sz = f.size ? ' · ' + ibSize(num(f.size)) : '';
+    if (f.rt === 'image') body = '<a href="' + esc(f.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(f.url.replace('/image/upload/', '/image/upload/w_700,q_auto,f_auto/')) + '" alt="' + nm + '"></a><div class="fc" style="margin-top:6px"><span class="nm">' + nm + sz + '</span><a href="' + esc(f.url.replace('/image/upload/', '/image/upload/fl_attachment/')) + '">⬇ HD</a></div>';
+    else if (f.rt === 'video') body = '<video controls preload="metadata" src="' + esc(f.url) + '"></video><div class="fc" style="margin-top:6px"><span class="nm">' + nm + sz + '</span><a href="' + esc(f.url.replace('/video/upload/', '/video/upload/fl_attachment/')) + '">⬇</a></div>';
+    else body = '<div class="fc"><span style="font-size:26px">📄</span><span class="nm">' + nm + sz + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener">Open</a></div>';
+  }
+  if (m.text) body += '<div>' + ibLink(m.text) + '</div>';
+  return '<div class="bub' + (m.from === 'o' ? ' me' : '') + '">' + body + '<small>' + esc(ibWhen(m.t)) + '</small><button class="bx" data-del="' + esc(key) + '" aria-label="Delete message">🗑</button></div>';
+}
+function ibRenderMsgs(snap) {
+  const box = $('ibMsgs'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 140, first = box.dataset.uid !== String(ibUid), out = [];
+  snap.forEach(c => { const m = c.val(); if (m) out.push(ibBubble(c.key, m)); });
+  box.innerHTML = out.length ? out.join('') : '<div class="empty">No messages yet.</div>'; box.dataset.uid = String(ibUid);
+  if (near || first) box.scrollTop = box.scrollHeight;
+}
+$('ibMsgs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-del]'); if (!b || !ibUid) return; const uid = ibUid, key = b.dataset.del;
+  showConfirm('Delete message', 'This message will be deleted for both sides. (A photo or file stays stored in Cloudinary.)', () => { db.ref('inbox_msgs/' + uid + '/' + key).remove().catch(err => toast('Failed: ' + err.message, 'err')); }, 'Yes, delete');
+});
+async function ibPush(part, preview) {
+  if (!ibUid) return; const uid = ibUid, key = db.ref('inbox_msgs/' + uid).push().key, TS = firebase.database.ServerValue.TIMESTAMP, up = {};
+  up['inbox_msgs/' + uid + '/' + key] = Object.assign({ t: TS, from: 'o' }, part);
+  up['inbox_meta/' + uid + '/last'] = String(preview || part.text || '').slice(0, 150);
+  up['inbox_meta/' + uid + '/lastT'] = TS; up['inbox_meta/' + uid + '/lastFrom'] = 'o'; up['inbox_meta/' + uid + '/ownerRead'] = TS;
+  await db.ref().update(up);
+}
+async function ibSendText() {
+  const t = $('ibTxt').value.trim(); if (!t || !ibUid) return;
+  $('ibTxt').value = ''; ibGrow();
+  try { await ibPush({ text: t.slice(0, 2000) }); } catch (e) { $('ibTxt').value = t; toast('Could not send: ' + e.message, 'err'); }
+}
+function ibUpload(file, onp) {
+  const cfg = getCloudinaryConfig(), c = cfg.cloudName && cfg.uploadPreset ? cfg : IB_CLOUD;
+  return new Promise((res, rej) => {
+    const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', c.uploadPreset);
+    const x = new XMLHttpRequest(); x.open('POST', 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloudName) + '/auto/upload');
+    x.upload.onprogress = e => { if (e.lengthComputable) onp(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200 && j.secure_url) res(j); else rej(new Error((j.error && j.error.message) || 'Upload failed')); };
+    x.onerror = () => rej(new Error('No internet')); x.send(fd);
+  });
+}
+async function ibSendFiles(files) {
+  files = Array.from(files || []); if (!files.length || ibBusy || !ibUid) return;
+  ibBusy = true; $('ibAttach').disabled = true; $('ibSend').disabled = true; $('ibStat').classList.add('on');
+  const failed = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], label = (files.length > 1 ? '(' + (i + 1) + '/' + files.length + ') ' : '') + f.name;
+    $('ibStatTxt').textContent = 'Sending ' + label + ' 0%'; $('ibStatBar').style.width = '0%';
+    try {
+      const j = await ibUpload(f, p => { $('ibStatTxt').textContent = 'Sending ' + label + ' ' + p + '%'; $('ibStatBar').style.width = p + '%'; });
+      await ibPush({ file: { url: j.secure_url, name: String(f.name).slice(0, 200), size: f.size, type: String(f.type || 'application/octet-stream').slice(0, 120), rt: String(j.resource_type || 'raw').slice(0, 10) } }, '📎 ' + f.name);
+    } catch (e) { failed.push(f.name + ': ' + (e.message || 'failed')); }
+  }
+  $('ibStat').classList.remove('on'); $('ibAttach').disabled = false; $('ibSend').disabled = false; ibBusy = false;
+  if (failed.length) toast('Not sent: ' + failed.join(' | '), 'err');
+}
+function ibPickFiles(inp) { const f = Array.from(inp.files || []); inp.value = ''; ibSendFiles(f); }
+function ibGrow() { const t = $('ibTxt'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
+$('ibTxt').addEventListener('input', ibGrow);
+$('ibTxt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); ibSendText(); } });
+$('ibTxt').addEventListener('paste', e => { const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); ibSendFiles(fs); } });
+$('ibMsgs').addEventListener('dragover', e => e.preventDefault());
+$('ibMsgs').addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) ibSendFiles(e.dataTransfer.files); });
+function ibToggleBlock() {
+  const m = ibMeta[ibUid]; if (!m) return; const ref = db.ref('inbox_meta/' + ibUid + '/blocked');
+  (m.blocked ? ref.remove() : ref.set(true)).then(() => toast(m.blocked ? 'Unblocked' : 'Blocked - they can no longer send messages')).catch(e => toast('Failed: ' + e.message, 'err'));
+}
+function ibDeleteChat() {
+  const m = ibMeta[ibUid]; if (!m) return; const uid = ibUid;
+  showConfirm('Delete chat', 'All messages with ' + (m.name || 'this person') + ' will be deleted' + (m.blocked ? ' (the block stays).' : '.') + ' Photos and files stay stored in Cloudinary.', () => {
+    const up = { ['inbox_msgs/' + uid]: null }; if (!m.blocked) up['inbox_meta/' + uid] = null; else { up['inbox_meta/' + uid + '/last'] = null; up['inbox_meta/' + uid + '/lastT'] = null; up['inbox_meta/' + uid + '/lastFrom'] = null; }
+    db.ref().update(up).then(() => { ibClose(); toast('Chat deleted'); }).catch(e => toast('Failed: ' + e.message, 'err'));
+  }, 'Yes, delete');
 }
 
 
