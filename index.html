@@ -832,21 +832,27 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 <div class="pdfm" id="pdfModal">
   <div class="pdf-controls">
     <button class="btn red sm" onclick="closeModal('pdfModal')">Close</button>
-    <select id="pdfSec" onchange="refreshPdfPreview()"></select>
-    <label class="lbl" style="margin:0">From</label><input type="date" id="pdfDateFrom" onchange="refreshPdfPreview()">
-    <label class="lbl" style="margin:0">To</label><input type="date" id="pdfDateTo" onchange="refreshPdfPreview()">
-    <button class="btn ghost sm" onclick="clearDateFilter()">Clear filter</button>
+    <label class="lbl" for="pdfSec" style="margin:0">Ledger</label><select id="pdfSec" onchange="refreshPdfPreview()"></select>
+    <label class="lbl" for="pdfDateFrom" style="margin:0">From</label><input type="date" id="pdfDateFrom" onchange="refreshPdfPreview()">
+    <label class="lbl" for="pdfDateTo" style="margin:0">To</label><input type="date" id="pdfDateTo" onchange="refreshPdfPreview()">
+    <button class="btn ghost sm" onclick="setStatementRange('today')">Today</button>
+    <button class="btn ghost sm" onclick="setStatementRange('month')">This month</button>
+    <button class="btn ghost sm" onclick="setStatementRange('30days')">Last 30 days</button>
+    <button class="btn ghost sm" onclick="clearDateFilter()">All dates</button>
+    <button class="btn wa sm" onclick="shareStatementWhatsApp()">WhatsApp Summary</button>
     <button class="btn ok sm" style="margin-left:auto" onclick="downloadPdf()">Download PDF</button>
   </div>
   <div id="printableArea" class="pdf-paper">
-    <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px"><h2 style="margin:0;color:#0b4a3d;font-family:Arial">HASSAN HUSSAIN BOOK CENTER</h2><p style="margin:5px 0">Customer Statement / Ledger</p></div>
-    <div style="display:flex;justify-content:space-between;margin-top:15px"><div id="pdfCustInfo"></div><div id="pdfDate" style="text-align:right"></div></div>
+    <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px"><h2 style="margin:0;color:#0b4a3d;font-family:Arial">HASSAN HUSSAIN BOOK CENTER</h2><p style="margin:5px 0">Customer Account Statement</p></div>
+    <div style="display:flex;justify-content:space-between;gap:18px;margin-top:15px"><div id="pdfCustInfo"></div><div id="pdfDate" style="text-align:right"></div></div>
+    <div id="pdfOpening" style="margin-top:14px;padding:9px 11px;background:#f2f5f3;border:1px solid #dce4df;border-radius:6px"></div>
     <table style="width:100%;border-collapse:collapse;margin-top:15px;border:1px solid #000">
-      <thead><tr style="background:#eee"><th style="border:1px solid #000;padding:5px">Date</th><th style="border:1px solid #000;padding:5px">Item</th><th style="border:1px solid #000;padding:5px">Details</th><th style="border:1px solid #000;padding:5px">Qty</th><th style="border:1px solid #000;padding:5px">Rate</th><th style="border:1px solid #000;padding:5px">Amount</th><th style="border:1px solid #000;padding:5px">Proof</th></tr></thead>
+      <thead><tr style="background:#eee"><th style="border:1px solid #000;padding:5px">Date</th><th style="border:1px solid #000;padding:5px">Type</th><th style="border:1px solid #000;padding:5px">Item</th><th style="border:1px solid #000;padding:5px">Details</th><th style="border:1px solid #000;padding:5px">Qty</th><th style="border:1px solid #000;padding:5px">Rate</th><th style="border:1px solid #000;padding:5px">Amount</th><th style="border:1px solid #000;padding:5px">Running Balance</th><th style="border:1px solid #000;padding:5px">Proof</th></tr></thead>
       <tbody id="pdfRows" style="text-align:center"></tbody>
     </table>
-    <div id="pdfSummary" style="float:right;width:200px;margin-top:15px;border:1px solid #000;padding:8px"></div><div style="clear:both"></div>
+    <div id="pdfSummary" style="margin-top:14px"></div>
     <div class="sigs"><div class="sig">Customer Signature</div><div class="sig">Shop Signature</div></div>
+    <p style="margin-top:22px;text-align:center;color:#555;font-size:10px">Please contact us if you have any questions about this statement.</p>
   </div>
 </div>
 
@@ -1749,30 +1755,84 @@ function downloadArchPdf() { const c = custById(archCustId), j = pdfOpts('Lifeti
 // =====================================================================
 // STATEMENT PDF (ledger)
 // =====================================================================
+function statementScopeTransactions() {
+  const ps = $('pdfSec').value;
+  return transactions.filter(t => String(t.custId) === String(activeCustId) && !t.cleared && (ps === '*' || (t.sectionId || 'main') === ps))
+    .sort((a, b) => rawOf(a).localeCompare(rawOf(b)) || num(a.id) - num(b.id));
+}
 function getFilteredTransactions() {
-  const f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value, ps = $('pdfSec').value;
-  let l = transactions.filter(t => t.custId === activeCustId && !t.cleared && (ps === '*' || (t.sectionId || 'main') === ps)).sort((a, b) => rawOf(a).localeCompare(rawOf(b)) || num(a.id) - num(b.id));
-  if (f) l = l.filter(t => rawOf(t) >= f); if (t2) l = l.filter(t => rawOf(t) <= t2);
-  return l;
+  const f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value;
+  return statementScopeTransactions().filter(t => (!f || rawOf(t) >= f) && (!t2 || rawOf(t) <= t2));
+}
+function statementPeriodLabel() {
+  const f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value;
+  if (!f && !t2) return 'All dates';
+  return (f ? fmtDate(f) : 'Beginning') + ' to ' + (t2 ? fmtDate(t2) : 'Today');
 }
 function buildPdfContent(list) {
-  const c = custById(activeCustId), ps = $('pdfSec').value, f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value;
-  $('pdfCustInfo').innerHTML = '<b>Customer:</b> ' + esc(c.name) + '<br><b>Phone:</b> ' + esc(c.phone || '-') + (c.org ? '<br><b>School/Business:</b> ' + esc(c.org) : '') + (c.owner ? '<br><b>Owner:</b> ' + esc(c.owner) : '') + (c.addr ? '<br><b>Address:</b> ' + esc(c.addr) : '') + '<br><b>Ledger:</b> ' + (ps === '*' ? 'All sections' : esc(secName(c, ps)));
-  $('pdfDate').innerHTML = '<b>Statement Date:</b> ' + new Date().toLocaleDateString('en-GB') + (f || t2 ? '<br><b>Period:</b> ' + (f ? fmtDate(f) : 'Start') + ' - ' + (t2 ? fmtDate(t2) : 'Today') : '');
-  let h = '', tu = 0, tp = 0; const td = 'border:1px solid #000;padding:4px;';
-  list.forEach(t => { const u = t.type === 'Udhaar'; if (u) tu += num(t.total); else tp += num(t.total);
-    h += '<tr><td style="' + td + '">' + esc(t.date) + '</td><td style="' + td + '">' + esc(t.item) + '</td><td style="' + td + '">' + esc(t.desc || '-') + '</td><td style="' + td + '">' + (t.qty || '-') + '</td><td style="' + td + '">' + t.rate + '</td><td style="' + td + 'font-weight:bold;color:' + (u ? 'red' : 'green') + '">' + t.total + '</td><td style="' + td + '">' + (t.photo ? '<img src="' + esc(t.photo) + '" crossorigin="anonymous" style="width:50px;height:50px;object-fit:cover;border-radius:3px">' : '-') + '</td></tr>'; });
-  $('pdfRows').innerHTML = h || '<tr><td colspan="7" style="padding:14px">No entries in this selection</td></tr>';
-  $('pdfSummary').innerHTML = 'Total Bill: ' + tu + '<br>Total Paid: ' + tp + '<hr><b>Net Balance: ' + (tu - tp) + '</b>';
+  const c = custById(activeCustId);
+  if (!c) return;
+  const ps = $('pdfSec').value, f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value;
+  const scope = statementScopeTransactions();
+  const period = list.reduce((totals, t) => { totals[t.type === 'Udhaar' ? 'credit' : 'paid'] += num(t.total); return totals; }, { credit: 0, paid: 0 });
+  const opening = f ? sumT(scope.filter(t => rawOf(t) < f)).b : 0;
+  const periodClosing = opening + period.credit - period.paid;
+  const currentBalance = sumT(scope).b;
+  const promise = extra.promises[c.id];
+  const promiseOverdue = !!(promise && promise.date && promise.date < localRaw() && currentBalance > 0);
+  $('pdfCustInfo').innerHTML = '<b>Customer:</b> ' + esc(c.name) + '<br><b>Phone:</b> ' + esc(c.phone || '-') + (c.org ? '<br><b>School/Business:</b> ' + esc(c.org) : '') + (c.owner ? '<br><b>Owner:</b> ' + esc(c.owner) : '') + (c.addr ? '<br><b>Address:</b> ' + esc(c.addr) : '') + '<br><b>Ledger:</b> ' + (ps === '*' ? 'All sections' : esc(secName(c, ps))) + (promise && promise.date && currentBalance > 0 ? '<br><b>Payment promised by:</b> ' + esc(fmtDate(promise.date)) + (promiseOverdue ? ' <span style="color:#a32620;font-weight:bold">(OVERDUE)</span>' : '') : '');
+  $('pdfDate').innerHTML = '<b>Statement issued:</b> ' + new Date().toLocaleDateString('en-GB') + '<br><b>Period:</b> ' + esc(statementPeriodLabel());
+  $('pdfOpening').innerHTML = '<b>Opening balance:</b> ' + money(opening) + (f ? ' <span style="color:#555">(before ' + esc(fmtDate(f)) + ')</span>' : ' <span style="color:#555">(start of ledger)</span>');
+  let running = opening;
+  const td = 'border:1px solid #c8d0cb;padding:5px 4px;vertical-align:top;';
+  const rows = list.map(t => {
+    const isCredit = t.type === 'Udhaar', amount = num(t.total);
+    running += isCredit ? amount : -amount;
+    return '<tr><td style="' + td + '">' + esc(t.date || '-') + '</td><td style="' + td + ';font-weight:bold;color:' + (isCredit ? '#a32620' : '#176b3a') + '">' + (isCredit ? 'Credit' : 'Payment') + '</td><td style="' + td + '">' + esc(t.item || '-') + '</td><td style="' + td + '">' + esc(t.desc || '-') + '</td><td style="' + td + ';text-align:right">' + (isCredit ? esc(t.qty || '-') : '-') + '</td><td style="' + td + ';text-align:right">' + (isCredit ? money(t.rate) : '-') + '</td><td style="' + td + ';text-align:right;font-weight:bold;color:' + (isCredit ? '#a32620' : '#176b3a') + '">' + (isCredit ? '+' : '−') + money(amount) + '</td><td style="' + td + ';text-align:right;font-weight:bold">' + money(running) + '</td><td style="' + td + '">' + (t.photo ? '<img src="' + esc(t.photo) + '" crossorigin="anonymous" alt="Transaction proof" style="width:44px;height:44px;object-fit:cover;border-radius:3px">' : '-') + '</td></tr>';
+  }).join('');
+  $('pdfRows').innerHTML = rows || '<tr><td colspan="9" style="padding:14px;text-align:center">No entries in this selection</td></tr>';
+  const cards = [
+    ['Opening balance', opening], ['Credit this period', period.credit], ['Payments this period', period.paid],
+    ['Closing balance for period', periodClosing], ['Current outstanding', currentBalance], ['Entries in statement', list.length]
+  ];
+  $('pdfSummary').innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + cards.map((item, i) => '<div style="border:1px solid #c8d0cb;border-radius:6px;padding:9px;background:' + (i === 4 ? '#eef5f0' : '#fff') + '"><small style="display:block;color:#555;font-size:10px;text-transform:uppercase">' + item[0] + '</small><b style="display:block;margin-top:4px;font-size:13px">' + (i === 5 ? item[1] : money(item[1])) + '</b></div>').join('') + '</div>';
 }
 function openPdfPreview() {
-  $('pdfDateFrom').value = ''; $('pdfDateTo').value = ''; const c = custById(activeCustId);
+  $('pdfDateFrom').value = ''; $('pdfDateTo').value = '';
+  const c = custById(activeCustId);
+  if (!c) return toast('Select a customer first', 'err');
   $('pdfSec').innerHTML = secs(c).map(x => '<option value="' + esc(x.id) + '"' + (x.id === sid ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '<option value="*">All sections</option>';
   buildPdfContent(getFilteredTransactions()); $('pdfModal').classList.add('on');
 }
-function refreshPdfPreview() { buildPdfContent(getFilteredTransactions()); }
+function refreshPdfPreview() {
+  const f = $('pdfDateFrom').value, t2 = $('pdfDateTo').value;
+  if (f && t2 && f > t2) {
+    $('pdfRows').innerHTML = '<tr><td colspan="9" style="padding:14px;text-align:center;color:#a32620">The start date must be before the end date.</td></tr>';
+    return;
+  }
+  buildPdfContent(getFilteredTransactions());
+}
+function setStatementRange(range) {
+  const today = new Date(), end = localRaw(today);
+  let start = end;
+  if (range === 'month') start = localRaw(new Date(today.getFullYear(), today.getMonth(), 1));
+  if (range === '30days') { const first = new Date(today); first.setDate(first.getDate() - 29); start = localRaw(first); }
+  $('pdfDateFrom').value = start; $('pdfDateTo').value = end; refreshPdfPreview();
+}
 function clearDateFilter() { $('pdfDateFrom').value = ''; $('pdfDateTo').value = ''; refreshPdfPreview(); }
-function downloadPdf() { const c = custById(activeCustId), j = pdfOpts('Ledger_' + (c ? String(c.name).replace(/[^\w]+/g, '_') : '') + '_' + localRaw() + '.pdf', $('printableArea')); if (j) j.save(); }
+function shareStatementWhatsApp() {
+  const c = custById(activeCustId);
+  if (!c || !c.phone) return toast('Add a WhatsApp number to this customer first', 'err');
+  const from = $('pdfDateFrom').value, to = $('pdfDateTo').value;
+  if (from && to && from > to) return toast('Choose a valid date range', 'err');
+  const list = getFilteredTransactions(), totals = sumT(list), scope = statementScopeTransactions();
+  const opening = from ? sumT(scope.filter(t => rawOf(t) < from)).b : 0;
+  const current = sumT(scope).b, closing = opening + totals.b, period = statementPeriodLabel();
+  const promise = extra.promises[c.id], promiseOverdue = !!(promise && promise.date && promise.date < localRaw() && current > 0);
+  const message = '*HASSAN HUSSAIN BOOK CENTER*\n*Customer Statement*\nCustomer: ' + c.name + '\nLedger: ' + ($('pdfSec').value === '*' ? 'All sections' : secName(c, $('pdfSec').value)) + '\nPeriod: ' + period + '\n\nOpening balance: ' + money(opening) + '\nCredit in period: ' + money(totals.u) + '\nPayments in period: ' + money(totals.p) + '\nPeriod closing balance: ' + money(closing) + '\n*Current outstanding: ' + money(current) + '*' + (promise && promise.date && current > 0 ? '\nPromised payment date: ' + fmtDate(promise.date) + (promiseOverdue ? ' (overdue)' : '') : '') + (current > 0 ? '\n\nPayment: ' + PAY_ACCOUNT.method + ' ' + PAY_ACCOUNT.number + '\nAccount name: ' + PAY_ACCOUNT.name : '') + '\n\nPlease contact us if you have any questions.';
+  openWhatsApp(c.phone, message);
+}
+function downloadPdf() { const c = custById(activeCustId), j = pdfOpts('Statement_' + (c ? String(c.name).replace(/[^\w]+/g, '_') : '') + '_' + localRaw() + '.pdf', $('printableArea')); if (j) j.save(); }
 
 // =====================================================================
 // INVENTORY (Stock)
