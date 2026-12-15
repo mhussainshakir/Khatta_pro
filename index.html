@@ -431,6 +431,52 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   .stat b{font-size:15px}
   .appbar h1{font-size:17px}
 }
+
+/* ===== Home: today's cash card + direct access ===== */
+.home-cash{margin-top:14px;border-radius:18px;padding:16px;background:linear-gradient(135deg,var(--card),var(--green-soft));border:1px solid var(--line);box-shadow:var(--shadow)}
+.hc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hc-head h2{font-size:16px}.hc-head small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.hc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hc-cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
+.hc-cell small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.hc-cell b{display:block;font-family:var(--display);font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-cell.close{background:var(--green);border-color:var(--green)}.hc-cell.close small{color:#cfe6dc}.hc-cell.close b{color:#fff}
+.hc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hc-actions .btn{flex:1;min-width:130px}
+@media (max-width:560px){.hc-grid{grid-template-columns:1fr 1fr}}
+.home-shortcut.hot{background:var(--green);border-color:var(--green);color:#fff}
+.home-shortcut.hot:hover{background:var(--green-2)}
+
+/* ===== Cash Book (advanced) ===== */
+.cb-hero{border-radius:20px;padding:18px;background:linear-gradient(135deg,#0b4a3d,#13705d);color:#fff;box-shadow:var(--shadow)}
+.cb-hero .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cb-hero small{color:#cfe6dc;font-weight:600;font-size:12px;display:block}
+.cb-close{font-family:var(--display);font-size:clamp(30px,8vw,42px);font-weight:800;line-height:1.1;margin:6px 0 12px}
+.cb-eq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cb-eq div{background:rgba(255,255,255,.12);border-radius:12px;padding:9px 10px;min-width:0}
+.cb-eq b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.cb-eq{grid-template-columns:1fr 1fr}}
+.cb-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (max-width:700px){.cb-two{grid-template-columns:1fr}}
+.cb-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.cb-line:last-child{border-bottom:0}.cb-line.tot{font-weight:800;border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:9px}
+.cb-bar{height:10px;border-radius:99px;background:var(--field);border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.cb-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green-2),#3fbf8f);border-radius:99px}
+.cb-week{display:flex;align-items:flex-end;gap:8px;height:104px;margin-top:8px}
+.cb-week button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;border:0;background:none;height:100%;cursor:pointer;min-width:0;padding:0}
+.cb-week i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;min-height:4px;opacity:.85}
+.cb-week button.on i{opacity:1;outline:2px solid var(--green-2);outline-offset:1px}
+.cb-week small{font-size:10.5px;color:var(--muted);font-weight:700}.cb-week button.on small{color:var(--green-2)}
+.cb-rec,.cb-baq{display:inline-block;margin:4px 4px 0 0;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:700}
+.cb-rec{background:var(--ok-soft);color:var(--ok)}.cb-baq{background:var(--red-soft);color:var(--red)}.cb-baq.zero{background:var(--ok-soft);color:var(--ok)}
+.cb-runbal{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.cb-quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.cb-quick .btn{flex:1;min-width:140px}
+.cb-table{width:100%;border-collapse:collapse;font-size:13px}
+.cb-table th,.cb-table td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.cb-table th:first-child,.cb-table td:first-child{text-align:left}
+.cb-table th{color:var(--muted);font-size:11.5px}
+.cb-table tbody tr{cursor:pointer}.cb-table tbody tr:hover{background:var(--green-soft)}
+.cb-table tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
+.cb-scroll{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -547,12 +593,28 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
 
 <div class="modal" id="expModal">
   <div class="sheet">
-    <h3>Daily Cash Book entry</h3>
-    <div class="seg" id="expSeg"><button class="on u" data-k="kharch" onclick="setExpKind('kharch')">Expense</button><button data-k="nakad" onclick="setExpKind('nakad')" class="p">Cash Sale</button></div>
+    <h3 id="expTitle">Daily Cash Book entry</h3>
+    <div class="seg" id="expSeg">
+      <button class="on u" data-k="kharch" onclick="setExpKind('kharch')">🧾 Expense</button>
+      <button class="u" data-k="nikasi" onclick="setExpKind('nikasi')">🏧 Withdrawal</button>
+      <button class="p" data-k="nakad" onclick="setExpKind('nakad')">💵 Cash Sale</button>
+      <button class="p" data-k="jama" onclick="setExpKind('jama')">➕ Other Income</button>
+    </div>
     <div class="fld"><label class="lbl">Amount (Rs.)</label><input type="number" id="expAmt" class="field" inputmode="decimal"></div>
+    <div class="fld" id="expCatBox"><label class="lbl">Category</label><select id="expCat" class="field"></select></div>
     <div class="fld"><label class="lbl">Details</label><input id="expDesc" class="field" placeholder="e.g. Tea, electricity bill, rickshaw"></div>
     <div class="fld"><label class="lbl">Date</label><input type="date" id="expDate" class="field"></div>
     <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveExpense()">Save</button><button class="btn ghost" onclick="closeModal('expModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cbOpenModal">
+  <div class="sheet">
+    <h3>Opening cash balance</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Jis din se Cash Book shuru karna ho, us din dukaan mein jitni cash maujood thi woh yahan likhein. Uske baad har din ka opening balance khud aage barhta jayega.</p>
+    <div class="fld"><label class="lbl">Cash in hand (Rs.)</label><input type="number" id="cbOpAmt" class="field" inputmode="decimal"></div>
+    <div class="fld"><label class="lbl">Starting date</label><input type="date" id="cbOpDate" class="field"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCbOpening()">Save</button><button class="btn ghost" onclick="closeModal('cbOpenModal')">Cancel</button></div>
   </div>
 </div>
 
@@ -580,18 +642,35 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
       </div>
       <div class="notice" id="backupNotice" hidden><span id="backupNoticeTxt"></span><button class="btn brass sm" onclick="showView('backup')">Back up now</button></div>
 
+      <section class="home-cash" aria-label="Today's cash book">
+        <div class="hc-head"><div><h2>💰 Aaj ka Cash Hisaab</h2><small id="hcDate"></small></div><button class="btn ghost sm" onclick="showView('cashbook')">Open Cash Book →</button></div>
+        <div class="hc-grid">
+          <div class="hc-cell"><small>Opening</small><b class="num" id="hcOpen">Rs. 0</b></div>
+          <div class="hc-cell"><small>+ Received</small><b class="num okc" id="hcIn">Rs. 0</b></div>
+          <div class="hc-cell"><small>− Spent</small><b class="num red" id="hcOut">Rs. 0</b></div>
+          <div class="hc-cell close"><small>Cash in hand</small><b class="num" id="hcClose">Rs. 0</b></div>
+        </div>
+        <div class="hc-actions"><button class="btn ok" onclick="openExpense(null,'nakad',localRaw())">＋ Cash sale / Jama</button><button class="btn red" onclick="openExpense(null,'kharch',localRaw())">－ Expense</button><button class="btn ghost" onclick="showView('wasooli')">💸 Collections</button></div>
+      </section>
+
       <section class="home-insights" aria-label="Business overview and shortcuts">
         <div class="home-panel">
           <div class="home-panel-head"><h2>Follow up</h2><small id="homeFollowupCount">Customers with a balance</small></div>
           <div class="follow-list" id="homeFollowup" aria-live="polite"></div>
         </div>
         <div class="home-panel">
-          <div class="home-panel-head"><h2>Quick actions</h2><small>Common tasks</small></div>
+          <div class="home-panel-head"><h2>Direct access</h2><small>One tap to any section</small></div>
           <div class="home-shortcuts">
-            <button class="home-shortcut" onclick="openProfile(null)"><span aria-hidden="true">＋</span>Add customer</button>
+            <button class="home-shortcut hot" onclick="openProfile(null)"><span aria-hidden="true">＋</span>Add customer</button>
             <button class="home-shortcut" onclick="showView('khatta')"><span aria-hidden="true">📒</span>Open ledger</button>
             <button class="home-shortcut" onclick="showView('bill')"><span aria-hidden="true">🧾</span>Create bill</button>
-            <button class="home-shortcut" onclick="showView('cashbook')"><span aria-hidden="true">▤</span>Cash book</button>
+            <button class="home-shortcut" onclick="showView('cashbook')"><span aria-hidden="true">💰</span>Cash book</button>
+            <button class="home-shortcut" onclick="showView('wasooli')"><span aria-hidden="true">💸</span>Collections</button>
+            <button class="home-shortcut" onclick="showView('inventory')"><span aria-hidden="true">📦</span>Stock</button>
+            <button class="home-shortcut" onclick="showView('dash')"><span aria-hidden="true">📊</span>Dashboard</button>
+            <button class="home-shortcut" onclick="showView('aging')"><span aria-hidden="true">⏳</span>Aging report</button>
+            <button class="home-shortcut" onclick="showView('archive')"><span aria-hidden="true">🗂️</span>Lifetime record</button>
+            <button class="home-shortcut" onclick="showView('backup')"><span aria-hidden="true">💾</span>Backup</button>
           </div>
         </div>
       </section>
@@ -890,10 +969,12 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   <section class="view" id="v-cashbook">
     <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🧾 Daily Cash Book</h1><button class="btn" onclick="openExpense()">+ Entry</button></header>
     <div class="scroll"><div class="wrap">
+      <div class="seg" id="cbTabs" style="max-width:260px"><button class="on p" data-v="day" onclick="setCbView('day')">📅 Day</button><button class="p" data-v="month" onclick="setCbView('month')">🗓️ Month</button></div>
       <div class="row" style="align-items:flex-end;margin-bottom:12px">
         <div><label class="lbl">Date</label><input type="date" id="cbDate" class="field" onchange="renderCashbook()"></div>
-        <div class="chips" style="flex:2"><button class="chip" onclick="cbShift(-1)">← Previous day</button><button class="chip" onclick="cbToday()">Today</button><button class="chip" onclick="cbShift(1)">Next day →</button><button class="chip" onclick="shareCashSummary()">📤 Share summary</button></div>
+        <div class="chips" style="flex:2"><button class="chip" onclick="cbShift(-1)">← Previous</button><button class="chip" onclick="cbToday()">Today</button><button class="chip" onclick="cbShift(1)">Next →</button><button class="chip" onclick="shareCashSummary()">📤 Share summary</button></div>
       </div>
+      <div class="cb-quick"><button class="btn ok" onclick="openExpense(null,'nakad')">＋ Cash sale / Jama</button><button class="btn red" onclick="openExpense(null,'kharch')">－ Expense</button><button class="btn ghost" onclick="openCbOpening()">⚙ Opening balance</button></div>
       <div id="cbBody"></div>
     </div></div>
   </section>
@@ -1054,7 +1135,7 @@ if (FB) { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
 
 // ---------- state ----------
 let customers = [], transactions = [], items = [], customCategories = [];
-let extra = { expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
+let extra = { cbOpen: { amount: 0, date: '' }, expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
 let loaded = false, extraLoaded = false, currentView = 'home';
 let activeCustId = null, recordActiveCustId = null, archCustId = null, sid = 'main';
 let entryMode = 'Udhaar', custSort = 'name', custDue = false, txFilter = 'all', busy = false;
@@ -1362,7 +1443,7 @@ function startData() {
   }, err => toast('Could not load data: ' + err.message, 'err'));
   db.ref('hh_extra').on('value', snap => {
     const d = snap.val() || {};
-    extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
+    extra = { cbOpen: d.cbOpen && typeof d.cbOpen === 'object' ? { amount: num(d.cbOpen.amount), date: String(d.cbOpen.date || '') } : { amount: 0, date: '' }, expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
     extraLoaded = true; renderCurrent(); renderHome();
   }, err => toast('Could not load settings: ' + err.message, 'err'));
 }
@@ -1379,7 +1460,7 @@ function sync() {
 function syncExtra() {
   if (readOnly) { toast('View-only account: changes are not allowed', 'err'); return false; }
   if (!FB || !extraLoaded) { toast('Data is still loading, please wait', 'err'); return false; }
-  db.ref('hh_extra').update(clean({ expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
+  db.ref('hh_extra').update(clean({ cbOpen: extra.cbOpen || { amount: 0, date: '' }, expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa })).catch(e => toast('Save fail: ' + e.message, 'err'));
   return true;
 }
 function dailyBackup(d) {
@@ -1496,6 +1577,7 @@ function waReset() { showConfirm('Reset lines', 'Your own lines will be removed 
 
 // ---------- HOME ----------
 function renderHome() {
+  renderHomeCash();
   const act = transactions.filter(t => !t.cleared), a = sumT(act), today = localRaw();
   $('hBal').textContent = money(a.b); $('hU').textContent = money(a.u); $('hP').textContent = money(a.p); $('hC').textContent = customers.length;
   $('hToday').textContent = money(sumT(transactions.filter(t => t.type === 'Payment' && rawOf(t) === today)).p);
@@ -2127,47 +2209,171 @@ $('wsList').addEventListener('click', e => {
   }
 });
 
-// ---------- 3. Daily Cash Book ----------
-let expKind = 'kharch', cbLast = null;
+// ---------- 3. Daily Cash Book (advanced: opening / received / spent / closing) ----------
+var CB_KINDS = {
+  kharch: { label: 'Expense', ico: '🧾', sign: -1 },
+  nikasi: { label: 'Withdrawal', ico: '🏧', sign: -1 },
+  nakad: { label: 'Cash sale', ico: '💵', sign: 1 },
+  jama: { label: 'Other income', ico: '➕', sign: 1 }
+};
+var CB_CATS = ['Chai / Khana', 'Bijli / Bills', 'Transport', 'Salary', 'Maal / Stock', 'Rent', 'Repair', 'Other'];
+function cbKind(k) { return CB_KINDS[k] || CB_KINDS.kharch; }
+let expKind = 'kharch', expEditId = null, cbLast = null, cbView = 'day', cbFilter = 'all';
+const cbDayName = raw => { const dt = new Date(raw + 'T00:00:00'); return isNaN(dt) ? '' : dt.toLocaleDateString('en-GB', { weekday: 'long' }); };
 const cbToday = () => { $('cbDate').value = localRaw(); renderCashbook(); };
-function cbShift(n) { const d = new Date(($('cbDate').value || localRaw()) + 'T00:00:00'); d.setDate(d.getDate() + n); $('cbDate').value = localRaw(d); renderCashbook(); }
-function setExpKind(k) { expKind = k; document.querySelectorAll('#expSeg button').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); }); }
-function openExpense() { setExpKind('kharch'); $('expAmt').value = ''; $('expDesc').value = ''; $('expDate').value = $('cbDate').value || localRaw(); openModal('expModal'); setTimeout(() => $('expAmt').focus(), 50); }
+function cbShift(n) {
+  const cur = $('cbDate').value || localRaw(), dt = new Date(cur + 'T00:00:00');
+  if (cbView === 'month') { dt.setDate(1); dt.setMonth(dt.getMonth() + n); } else dt.setDate(dt.getDate() + n);
+  $('cbDate').value = localRaw(dt); renderCashbook();
+}
+function setCbView(v) { cbView = v; cbFilter = 'all'; renderCashbook(); }
+function setCbFilter(f) { cbFilter = f; renderCashbook(); }
+$('expCat').innerHTML = CB_CATS.map(c => '<option>' + c + '</option>').join('');
+function setExpKind(k) { expKind = k; document.querySelectorAll('#expSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('expCatBox').hidden = k !== 'kharch'; }
+function openExpense(id, kind, date) {
+  const e = id ? extra.expenses.find(v => String(v.id) === String(id)) : null;
+  expEditId = e ? e.id : null;
+  setExpKind(e ? e.kind : (kind || 'kharch'));
+  $('expTitle').textContent = e ? 'Edit Cash Book entry' : 'Daily Cash Book entry';
+  $('expAmt').value = e ? e.amount : ''; $('expDesc').value = e ? (e.desc || '') : '';
+  $('expCat').value = e && CB_CATS.includes(e.cat) ? e.cat : CB_CATS[0];
+  $('expDate').value = e ? e.rawDate : (date || $('cbDate').value || localRaw());
+  openModal('expModal'); setTimeout(() => $('expAmt').focus(), 50);
+}
 function saveExpense() {
   const amt = num($('expAmt').value), d = $('expDate').value;
   if (!(amt > 0)) return toast('Enter the amount', 'err'); if (!d) return toast('Select a date', 'err');
-  extra.expenses.push({ id: newId(), kind: expKind, amount: amt, desc: $('expDesc').value.trim(), rawDate: d });
-  if (syncExtra()) { closeModal('expModal'); $('cbDate').value = d; renderCashbook(); toast('✅ Entry saved'); }
+  const rec = { kind: expKind, amount: amt, desc: $('expDesc').value.trim(), rawDate: d };
+  if (expKind === 'kharch') rec.cat = $('expCat').value;
+  const editing = expEditId;
+  if (editing) { const i = extra.expenses.findIndex(v => v.id === editing); if (i < 0) return; rec.id = editing; extra.expenses[i] = rec; }
+  else { rec.id = newId(); extra.expenses.push(rec); }
+  if (syncExtra()) { closeModal('expModal'); expEditId = null; $('cbDate').value = d; renderCashbook(); renderHome(); toast(editing ? '✅ Entry updated' : '✅ Entry saved'); }
+}
+function openCbOpening() { const b = extra.cbOpen || { amount: 0, date: '' }; $('cbOpAmt').value = b.amount || ''; $('cbOpDate').value = b.date || ''; openModal('cbOpenModal'); }
+function saveCbOpening() {
+  extra.cbOpen = { amount: num($('cbOpAmt').value), date: $('cbOpDate').value || '' };
+  if (syncExtra()) { closeModal('cbOpenModal'); renderCashbook(); renderHome(); toast('✅ Opening balance saved'); }
+}
+// net cash movement per date: customer payments + cash sales/other income − expenses/withdrawals
+function cbNetMap() {
+  const m = {};
+  transactions.forEach(t => { if (t.type !== 'Payment') return; const r = rawOf(t); if (r) m[r] = (m[r] || 0) + num(t.total); });
+  extra.expenses.forEach(e => { if (e.rawDate) m[e.rawDate] = (m[e.rawDate] || 0) + cbKind(e.kind).sign * num(e.amount); });
+  return m;
+}
+function cbOpeningFor(d, m) {
+  const b = extra.cbOpen || { amount: 0, date: '' }, from = b.date || '';
+  let s = 0;
+  if (!from || d >= from) s = num(b.amount);
+  Object.keys(m).forEach(k => { if (k < d && (!from || d < from || k >= from)) s += m[k]; });
+  return s;
+}
+function cbSumKinds(list) {
+  const r = { kharch: 0, nikasi: 0, nakad: 0, jama: 0 };
+  list.forEach(e => { if (r[e.kind] === undefined) r.kharch += num(e.amount); else r[e.kind] += num(e.amount); });
+  return r;
+}
+function cbDayFigures(d) {
+  const pays = transactions.filter(t => t.type === 'Payment' && rawOf(t) === d), sold = transactions.filter(t => t.type === 'Udhaar' && rawOf(t) === d);
+  const ex = extra.expenses.filter(e => e.rawDate === d), k = cbSumKinds(ex);
+  const w = sumT(pays).p, u = sumT(sold).u, inn = w + k.nakad + k.jama, out = k.kharch + k.nikasi;
+  return { d, pays, sold, ex, w, u, nk: k.nakad, jm: k.jama, kh: k.kharch, nik: k.nikasi, inn, out, net: inn - out };
+}
+function cbData(d) { const m = cbNetMap(), f = cbDayFigures(d), op = cbOpeningFor(d, m); return Object.assign(f, { m, op, close: op + f.net }); }
+// customer balance after each entry (date order) so we can show "kitna mila, kitna baqiya raha"
+function cbAfterMap() {
+  const order = transactions.map((t, i) => [t, i]).sort((a, b) => (rawOf(a[0]) || '').localeCompare(rawOf(b[0]) || '') || a[1] - b[1]);
+  const run = {}, after = {};
+  order.forEach(p => { const t = p[0]; if (t.cleared) return; run[t.custId] = (run[t.custId] || 0) + (t.type === 'Udhaar' ? num(t.total) : -num(t.total)); after[t.id] = run[t.custId]; });
+  return { after, run };
+}
+const cbOutstanding = () => sumT(transactions.filter(t => !t.cleared)).b;
+function renderHomeCash() {
+  try {
+    if (!$('hcClose')) return;
+    const d = localRaw(), x = cbData(d);
+    $('hcDate').textContent = cbDayName(d) + ' · ' + fmtDate(d);
+    $('hcOpen').textContent = money(x.op); $('hcIn').textContent = money(x.inn); $('hcOut').textContent = money(x.out); $('hcClose').textContent = money(x.close);
+  } catch (e) {}
 }
 function shareCashSummary() {
-  renderCashbook(); const x = cbLast; if (!x) return;
-  const txt = '*HASSAN HUSSAIN BOOK CENTER*\n*Daily summary — ' + fmtDate(x.d) + '*\n------------------------------\nCredit collected: Rs. ' + x.w + '\nCash sales: Rs. ' + x.nk + '\nExpenses: Rs. ' + x.kh + '\nNew credit given: Rs. ' + x.u + '\n------------------------------\n*Net cash: Rs. ' + x.net + '*';
+  const d = $('cbDate').value || localRaw(), x = cbData(d);
+  const txt = '*HASSAN HUSSAIN BOOK CENTER*\n*Daily Cash Book — ' + fmtDate(d) + '*\n------------------------------\nOpening: ' + money(x.op) + '\nCredit collected: ' + money(x.w) + '\nCash sales: ' + money(x.nk) + (x.jm ? '\nOther income: ' + money(x.jm) : '') + '\nExpenses: ' + money(x.kh) + (x.nik ? '\nWithdrawal: ' + money(x.nik) : '') + '\n------------------------------\n*Closing cash: ' + money(x.close) + '*\nNew credit given: ' + money(x.u) + '\nTotal outstanding: ' + money(cbOutstanding());
   window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 }
+const cbLine = (l, v, cls) => '<div class="cb-line"><span>' + l + '</span><b class="num ' + (cls || '') + '">' + money(v) + '</b></div>';
+function cbCatLines(list) {
+  const c = {}; list.filter(e => e.kind === 'kharch').forEach(e => { const k = e.cat || 'Other'; c[k] = (c[k] || 0) + num(e.amount); });
+  return Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => cbLine('🧾 ' + esc(k), c[k], 'red')).join('');
+}
 function renderCashbook() {
-  const d = $('cbDate').value || localRaw(), mk = d.slice(0, 7);
-  const pays = transactions.filter(t => t.type === 'Payment' && rawOf(t) === d), sold = transactions.filter(t => t.type === 'Udhaar' && rawOf(t) === d);
-  const ex = extra.expenses.filter(e => e.rawDate === d);
-  const w = sumT(pays).p, u = sumT(sold).u, nk = ex.filter(e => e.kind === 'nakad').reduce((s, e) => s + num(e.amount), 0), kh = ex.filter(e => e.kind === 'kharch').reduce((s, e) => s + num(e.amount), 0);
-  const net = w + nk - kh;
-  cbLast = { d, w, nk, kh, u, net };
-  const mPay = sumT(transactions.filter(t => t.type === 'Payment' && rawOf(t).slice(0, 7) === mk)).p, mUd = sumT(transactions.filter(t => t.type === 'Udhaar' && rawOf(t).slice(0, 7) === mk)).u;
-  const mEx = extra.expenses.filter(e => e.rawDate.slice(0, 7) === mk), mNk = mEx.filter(e => e.kind === 'nakad').reduce((s, e) => s + num(e.amount), 0), mKh = mEx.filter(e => e.kind === 'kharch').reduce((s, e) => s + num(e.amount), 0);
+  if (!$('cbDate').value) $('cbDate').value = localRaw();
+  const d = $('cbDate').value;
+  document.querySelectorAll('#cbTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === cbView));
+  if (cbView === 'month') renderCbMonth(d); else renderCbDay(d);
+}
+function renderCbDay(d) {
+  const x = cbData(d); cbLast = x;
+  const aft = cbAfterMap(), outst = cbOutstanding();
+  const rows = [];
+  x.pays.forEach(t => { const c = custById(t.custId); rows.push({ k: 'pay', ico: '📗', title: (c ? c.name : 'Unknown customer') + ' — payment received', sub: t.desc || 'Cash received', amt: num(t.total), sign: 1, baq: (t.id in aft.after) ? aft.after[t.id] : (aft.run[t.custId] || 0) }); });
+  x.ex.forEach(e => { const k = cbKind(e.kind); rows.push({ k: e.kind, ico: k.ico, title: k.label + (e.kind === 'kharch' && e.cat ? ' · ' + e.cat : ''), sub: e.desc || '-', amt: num(e.amount), sign: k.sign, id: e.id }); });
+  let run = x.op; rows.forEach(r => { run += r.sign * r.amt; r.run = run; });
+  const shown = rows.filter(r => cbFilter === 'all' || (cbFilter === 'in' ? r.sign > 0 : r.sign < 0));
+  const rowHtml = r => '<div class="tx"><div class="ico" style="background:var(--field)">' + r.ico + '</div><div class="mid"><b>' + esc(r.title) + '</b><small>' + esc(r.sub) + '</small>' +
+    (r.k === 'pay' ? '<span><span class="cb-rec">Mila ' + money(r.amt) + '</span><span class="cb-baq' + (r.baq <= 0 ? ' zero' : '') + '">' + (r.baq <= 0 ? 'Hisaab saaf ✓' : 'Baqiya ' + money(r.baq)) + '</span></span>' : '') + '</div>' +
+    '<div class="amt num" style="color:' + (r.sign > 0 ? 'var(--ok)' : 'var(--red)') + '">' + (r.sign > 0 ? '+' : '−') + money(r.amt) + '<span class="cb-runbal">Bal. ' + money(r.run) + '</span></div>' +
+    (r.id ? '<div class="acts"><button class="btn ghost sm" data-edit="' + esc(String(r.id)) + '" aria-label="Edit">✏️</button><button class="btn ghost sm" data-del="' + esc(String(r.id)) + '" aria-label="Delete">🗑</button></div>' : '') + '</div>';
+  const chip = (f, l) => '<button class="chip' + (cbFilter === f ? ' on' : '') + '" onclick="setCbFilter(\'' + f + '\')">' + l + '</button>';
+  // last 7 days
+  const days = []; for (let i = 6; i >= 0; i--) { const dt = new Date(d + 'T00:00:00'); dt.setDate(dt.getDate() - i); const r = localRaw(dt); days.push({ r, n: x.m[r] || 0 }); }
+  const mx = Math.max(1, ...days.map(v => Math.abs(v.n)));
+  const week = days.map(v => '<button data-day="' + v.r + '" class="' + (v.r === d ? 'on' : '') + '" title="' + fmtDate(v.r) + ': ' + money(v.n) + '"><i style="height:' + Math.max(4, Math.round(Math.abs(v.n) / mx * 72)) + 'px;background:' + (v.n >= 0 ? 'var(--ok)' : 'var(--red)') + '"></i><small>' + v.r.slice(8) + '</small></button>').join('');
+  // month summary
+  const mk = d.slice(0, 7), mPay = sumT(transactions.filter(t => t.type === 'Payment' && rawOf(t).slice(0, 7) === mk)).p, mUd = sumT(transactions.filter(t => t.type === 'Udhaar' && rawOf(t).slice(0, 7) === mk)).u;
+  const mk2 = cbSumKinds(extra.expenses.filter(e => (e.rawDate || '').slice(0, 7) === mk)), mIn = mPay + mk2.nakad + mk2.jama, mOut = mk2.kharch + mk2.nikasi;
+  const pct = (x.w + Math.max(outst, 0)) > 0 ? Math.round(x.w / (x.w + Math.max(outst, 0)) * 100) : 0;
   const sm = (l, v, cls) => '<div class="kpi"><small>' + l + '</small><b class="num ' + (cls || '') + '">' + money(v) + '</b></div>';
-  const line = (ico, title, sub, amt, color, id) => '<div class="tx"><div class="ico" style="background:var(--field)">' + ico + '</div><div class="mid"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div><div class="amt num" style="color:' + color + '">' + money(amt) + '</div>' + (id ? '<button class="btn ghost sm" data-del="' + id + '" aria-label="Delete">🗑</button>' : '') + '</div>';
   $('cbBody').innerHTML =
-    '<div class="card" style="margin-bottom:12px;text-align:center"><div class="muted" style="font-weight:700">' + fmtDate(d) + ' cash summary (collections + cash sales − expenses)</div><div class="net num ' + (net >= 0 ? 'okc' : 'red') + '" style="margin-top:6px">' + money(net) + '</div></div>' +
-    '<div class="cb-sum">' + sm('Credit collected', w, 'okc') + sm('Cash sale', nk, 'okc') + sm('Expense', kh, 'red') + sm('New credit given today', u) + '</div>' +
-    '<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px">Entries for this day</h3>' +
-    (pays.map(t => { const c = custById(t.custId); return line('📗', (c ? c.name : 'Unknown') + ' — payment received', t.desc || 'Cash received', t.total, 'var(--ok)'); }).join('') +
-      ex.map(e => line(e.kind === 'nakad' ? '💵' : '🧾', e.kind === 'nakad' ? 'Cash sale' : 'Expense', e.desc || '-', e.amount, e.kind === 'nakad' ? 'var(--ok)' : 'var(--red)', e.id)).join('') ||
-      '') + ((pays.length + ex.length) ? '' : '<div class="empty"><b>No entries for this day</b>Use "+ Entry" above to add an expense or cash sale. Customer payments appear here automatically.</div>') + '</div>' +
-    '<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Summary for this month</h3><div class="cb-sum" style="margin:0">' + sm('Credit collected', mPay, 'okc') + sm('Cash sale', mNk, 'okc') + sm('Expense', mKh, 'red') + sm('New credit given', mUd) + sm('Net cash', mPay + mNk - mKh, (mPay + mNk - mKh) >= 0 ? 'okc' : 'red') + '</div></div>';
+    '<div class="cb-hero"><div class="top"><div><small>' + cbDayName(d) + ' · ' + fmtDate(d) + '</small><div style="font-weight:700;font-size:13px">Cash in hand (closing balance)</div></div><button class="btn sm" style="background:rgba(255,255,255,.16);color:#fff" onclick="openCbOpening()">⚙ Opening</button></div>' +
+    '<div class="cb-close num">' + money(x.close) + '</div>' +
+    '<div class="cb-eq"><div><small>Opening</small><b class="num">' + money(x.op) + '</b></div><div><small>+ Received</small><b class="num">' + money(x.inn) + '</b></div><div><small>− Spent</small><b class="num">' + money(x.out) + '</b></div><div><small>Day net</small><b class="num">' + (x.net >= 0 ? '+' : '−') + money(Math.abs(x.net)) + '</b></div></div></div>' +
+    '<div class="cb-two"><div class="card"><h3 style="font-size:15px;margin-bottom:6px">⬇ Received (jama)</h3>' + cbLine('📗 Customer collections', x.w, 'okc') + cbLine('💵 Cash sales', x.nk, 'okc') + cbLine('➕ Other income', x.jm, 'okc') + '<div class="cb-line tot"><span>Total received</span><b class="num okc">' + money(x.inn) + '</b></div></div>' +
+    '<div class="card"><h3 style="font-size:15px;margin-bottom:6px">⬆ Spent (kharch)</h3>' + (cbCatLines(x.ex) || cbLine('🧾 Expenses', 0, 'red')) + cbLine('🏧 Withdrawal', x.nik, 'red') + '<div class="cb-line tot"><span>Total spent</span><b class="num red">' + money(x.out) + '</b></div></div></div>' +
+    '<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px">💸 Wasooli (recovery)</h3><div class="cb-bar"><i style="width:' + pct + '%"></i></div><div class="muted">Aaj mila: <b class="okc">' + money(x.w) + '</b> · Market mein baqiya: <b class="red">' + money(outst) + '</b> · Naya udhaar aaj: <b>' + money(x.u) + '</b></div></div>' +
+    '<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px">Last 7 days (net cash)</h3><div class="cb-week">' + week + '</div></div>' +
+    '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h3 style="font-size:15px">Entries for this day</h3><div class="chips">' + chip('all', 'All') + chip('in', 'Jama') + chip('out', 'Kharch') + '</div></div>' +
+    '<div class="cb-line"><span class="muted">Opening balance</span><b class="num">' + money(x.op) + '</b></div>' +
+    (shown.map(rowHtml).join('') || '<div class="empty"><b>No entries</b>Use the buttons above to add an expense, cash sale or other income. Customer payments appear here automatically.</div>') + '</div>' +
+    (x.sold.length ? '<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:6px">📕 New credit given today</h3>' + x.sold.map(t => { const c = custById(t.custId), b = aft.run[t.custId] || 0; return '<div class="tx"><div class="ico u">📕</div><div class="mid"><b>' + esc(c ? c.name : 'Unknown customer') + '</b><small>' + esc(t.item || t.desc || 'Credit') + '</small><span class="cb-baq">Total baqiya ' + money(b) + '</span></div><div class="amt num red">' + money(t.total) + '</div></div>'; }).join('') + '</div>' : '') +
+    '<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Summary for this month</h3><div class="cb-sum" style="margin:0">' + sm('Credit collected', mPay, 'okc') + sm('Cash sale + income', mk2.nakad + mk2.jama, 'okc') + sm('Expense', mk2.kharch, 'red') + sm('Withdrawal', mk2.nikasi, 'red') + sm('New credit given', mUd) + sm('Net cash', mIn - mOut, (mIn - mOut) >= 0 ? 'okc' : 'red') + '</div></div>';
+}
+function renderCbMonth(d) {
+  const mk = d.slice(0, 7), m = cbNetMap(), first = mk + '-01', op0 = cbOpeningFor(first, m);
+  const dates = Object.keys(m).filter(k => k.slice(0, 7) === mk).sort();
+  let run = op0, tIn = 0, tOut = 0, tU = 0;
+  const trs = dates.map(k => { const f = cbDayFigures(k), o = run; run += f.net; tIn += f.inn; tOut += f.out; tU += f.u; return '<tr data-day="' + k + '"><td>' + fmtDate(k).slice(0, 5) + '</td><td class="num">' + money(o) + '</td><td class="num okc">' + money(f.inn) + '</td><td class="num red">' + money(f.out) + '</td><td class="num"><b>' + money(run) + '</b></td></tr>'; }).join('');
+  const mEx = extra.expenses.filter(e => (e.rawDate || '').slice(0, 7) === mk);
+  const mPay = sumT(transactions.filter(t => t.type === 'Payment' && rawOf(t).slice(0, 7) === mk)).p, mUd = sumT(transactions.filter(t => t.type === 'Udhaar' && rawOf(t).slice(0, 7) === mk)).u, k2 = cbSumKinds(mEx);
+  const title = new Date(first + 'T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  cbLast = null;
+  $('cbBody').innerHTML =
+    '<div class="cb-hero"><div class="top"><div><small>Monthly cash book</small><div style="font-weight:700;font-size:15px">' + title + '</div></div><button class="btn sm" style="background:rgba(255,255,255,.16);color:#fff" onclick="openCbOpening()">⚙ Opening</button></div>' +
+    '<div class="cb-close num">' + money(run) + '</div>' +
+    '<div class="cb-eq"><div><small>Month opening</small><b class="num">' + money(op0) + '</b></div><div><small>+ Received</small><b class="num">' + money(tIn) + '</b></div><div><small>− Spent</small><b class="num">' + money(tOut) + '</b></div><div><small>Net</small><b class="num">' + (tIn - tOut >= 0 ? '+' : '−') + money(Math.abs(tIn - tOut)) + '</b></div></div></div>' +
+    '<div class="cb-two" style="margin-top:12px"><div class="card"><h3 style="font-size:15px;margin-bottom:6px">⬇ Received this month</h3>' + cbLine('📗 Customer collections', mPay, 'okc') + cbLine('💵 Cash sales', k2.nakad, 'okc') + cbLine('➕ Other income', k2.jama, 'okc') + cbLine('📕 (Credit given — not cash)', mUd) + '</div>' +
+    '<div class="card"><h3 style="font-size:15px;margin-bottom:6px">⬆ Spent this month</h3>' + (cbCatLines(mEx) || cbLine('🧾 Expenses', 0, 'red')) + cbLine('🏧 Withdrawal', k2.nikasi, 'red') + '</div></div>' +
+    '<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Day by day <span class="muted" style="font-weight:500;font-size:12px">(tap a row to open that day)</span></h3>' +
+    (dates.length ? '<div class="cb-scroll"><table class="cb-table"><thead><tr><th>Date</th><th>Opening</th><th>Received</th><th>Spent</th><th>Closing</th></tr></thead><tbody>' + trs + '</tbody><tfoot><tr><td>Total</td><td class="num">' + money(op0) + '</td><td class="num okc">' + money(tIn) + '</td><td class="num red">' + money(tOut) + '</td><td class="num">' + money(run) + '</td></tr></tfoot></table></div>' : '<div class="empty"><b>No cash entries this month</b>Use the buttons above to add one.</div>') + '</div>';
 }
 $('cbBody').addEventListener('click', e => {
+  const dayEl = e.target.closest('[data-day]');
+  if (dayEl) { $('cbDate').value = dayEl.dataset.day; cbView = 'day'; cbFilter = 'all'; renderCashbook(); return; }
+  const ed = e.target.closest('button[data-edit]'); if (ed) return openExpense(ed.dataset.edit);
   const b = e.target.closest('button[data-del]'); if (!b) return;
   const x = extra.expenses.find(v => String(v.id) === b.dataset.del); if (!x) return;
-  showConfirm('Delete entry', 'This ' + money(x.amount) + ' entry will be deleted.', () => { const xid = x.id; trashPush('expense', x); extra.expenses = extra.expenses.filter(v => v.id !== xid); if (syncExtra()) { renderCashbook(); toast('Entry moved to the Recycle Bin'); } }, 'Yes, delete');
+  showConfirm('Delete entry', 'This ' + money(x.amount) + ' entry will be deleted.', () => { const xid = x.id; trashPush('expense', x); extra.expenses = extra.expenses.filter(v => v.id !== xid); if (syncExtra()) { renderCashbook(); renderHome(); toast('Entry moved to the Recycle Bin'); } }, 'Yes, delete');
 });
 
 // ---------- 3b. Aging report (read-only, calculated from existing entries) ----------
@@ -2208,7 +2414,7 @@ function trashLabel(t) {
   if (t.kind === 'customer') { const cu = d.customer || {}, tl = toArr(d.transactions); return { ico: '👤', title: 'Customer: ' + (cu.name || 'Unknown'), sub: tl.length + ' entries · whole ledger', amt: sumT(tl.filter(x => !x.cleared)).b }; }
   if (t.kind === 'bill') return { ico: '🧾', title: 'Bill #' + billNoTxt(d) + ' - ' + billWho(d), sub: fmtDate(d.rawDate), amt: billTotals(d).total };
   if (t.kind === 'item') return { ico: '📦', title: 'Stock: ' + d.name, sub: (d.date || '') + ' · qty ' + d.qty, amt: d.totalCost };
-  return { ico: '🧾', title: (d.kind === 'nakad' ? 'Cash sale' : 'Expense') + (d.desc ? ' — ' + d.desc : ''), sub: fmtDate(d.rawDate), amt: d.amount };
+  return { ico: '🧾', title: cbKind(d.kind).label + (d.desc ? ' — ' + d.desc : ''), sub: fmtDate(d.rawDate), amt: d.amount };
 }
 function renderTrash() {
   $('trashList').innerHTML = extra.trash.map(t => { const l = trashLabel(t); return '<div class="tx" style="padding:12px"><div class="ico" style="background:var(--field)">' + l.ico + '</div><div class="mid"><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + '</small><small>Deleted: ' + esc(new Date(t.at).toLocaleString('en-GB')) + '</small></div><div class="amt num">' + money(l.amt) + '</div><div class="acts"><button class="btn ok sm" data-r="' + t.id + '">Restore</button><button class="btn ghost sm" data-x="' + t.id + '">✕</button></div></div>'; }).join('') || '<div class="empty"><b>Recycle Bin is empty</b>Deleted entries will appear here.</div>';
@@ -2237,7 +2443,7 @@ function renderBackupInfo() { let l = null; try { l = localStorage.getItem('hh_l
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function downloadJsonBackup() {
   if (!loaded) return toast('Data is still loading, please wait', 'err');
-  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises }) };
+  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises, cbOpen: extra.cbOpen }) };
   saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'HH_BookCenter_Backup_' + localRaw() + '.json'); markBackup(); toast('✅ Backup downloaded');
 }
 function exportToExcel() {
@@ -2248,7 +2454,7 @@ function exportToExcel() {
   const bm = balMap(false);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(customers.map(c => ({ Name: c.name, Phone: c.phone || '', 'School/Business': c.org || '', Owner: c.owner || '', Address: c.addr || '', Note: c.note || '', 'Active Balance': bm[c.id] || 0 }))), 'Customers');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(items.map(i => ({ Date: i.date, Item: i.name, Details: i.details || '', Qty: i.qty, 'Total Cost': i.totalCost, Freight: i.freight, 'Unit Cost': i.unitCost, 'Margin %': i.marginPct, 'Sale Rate': i.saleRate }))), 'Stock');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(extra.expenses.map(e => ({ Date: fmtDate(e.rawDate), Type: e.kind === 'nakad' ? 'Cash sale' : 'Expense', Details: e.desc || '', Amount: e.amount }))), 'Daily Cash Book');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(extra.expenses.map(e => ({ Date: fmtDate(e.rawDate), Type: cbKind(e.kind).label, Category: e.cat || '', Details: e.desc || '', Amount: e.amount }))), 'Daily Cash Book');
   XLSX.writeFile(wb, 'HH_BookCenter_Backup_' + localRaw() + '.xlsx'); markBackup();
 }
 let pendingRestore = null;
@@ -2260,7 +2466,7 @@ function readRestoreFile(inp) {
     const d = j.data || j, ex = j.extra || {};
     if (!d || !(Array.isArray(d.customers) || Array.isArray(d.transactions) || Array.isArray(d.items))) { info.textContent = 'No customers / transactions found in this file.'; return; }
     const miss = (arr, cur, key) => toArr(arr).filter(x => x && !cur.some(c => String(c[key || 'id']) === String(x[key || 'id'])));
-    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {} };
+    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {}, cbOpen: ex.cbOpen };
     const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length;
     info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
   };
@@ -2270,7 +2476,7 @@ function applyRestore() {
   const p = pendingRestore; if (!p) return;
   showConfirm('Add from backup', 'Only items that are not in the app yet will be added. Existing data will not change.', () => {
     customers.push(...p.customers); transactions.push(...p.transactions); items.push(...p.items); p.cats.forEach(c => customCategories.push(c));
-    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
+    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); if (p.cbOpen && num(p.cbOpen.amount) && !num(extra.cbOpen && extra.cbOpen.amount)) extra.cbOpen = { amount: num(p.cbOpen.amount), date: String(p.cbOpen.date || '') }; Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
     if (sync()) { syncExtra(); pendingRestore = null; $('restoreInfo').textContent = '✅ Restore complete.'; $('restoreFile').value = ''; toast('✅ Restored'); }
   }, 'Yes, add them');
 }
