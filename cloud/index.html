@@ -2,8 +2,8 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>H-H Book Photo State &amp; Book Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HH Book Center — Cloud Library</title>
 <meta name="theme-color" content="#1F4D3A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --green-deep:#1F4D3A;
@@ -79,6 +79,11 @@
     display:flex; flex-direction:column; align-items:center; gap:22px;
     box-shadow:0 20px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
   }
+  .login-label{align-self:stretch;color:#BFEAD6;font-size:12px;font-weight:700;text-align:left;margin-bottom:-16px}
+  .login-input{width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(0,0,0,.2);color:var(--cream);font-size:15px;outline:none}
+  .login-input:focus{border-color:var(--cream);box-shadow:0 0 0 3px rgba(246,241,228,.18)}
+  .login-submit{width:100%;min-height:46px;border-radius:11px;background:var(--cream);color:var(--green-deep);font-size:14px;font-weight:800}
+  .login-submit:disabled{opacity:.6;cursor:wait}
   .stamp-logo{
     width:96px; height:96px; border-radius:50%;
     border:1.5px solid rgba(255,255,255,0.5);
@@ -432,29 +437,94 @@
   .drag-drop-inner .dd-icon{ font-size:44px; }
 
   @media(min-width:640px){ header{ padding-left:24px; padding-right:24px; } }
+
+  /* HH Book Center brand system shared with the ledger app */
+  :root{
+    --green-deep:#174b38;--green-mid:#24684d;--green-soft:#e8f1eb;
+    --cream:#f2f5f2;--paper-line:#dce5de;--ink:#1e3027;--ink-soft:#65746b;
+    --stamp-red:#bd9146;--shadow:0 3px 12px rgba(25,55,39,.08);
+    --glass-bg:#fff;--glass-bg-strong:#fff;--glass-border:#dce5de;--glass-blur:none;
+    --glass-dark-bg:#174b38;--glass-dark-border:rgba(255,255,255,.16);
+    --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --display:'Bricolage Grotesque','Manrope',system-ui,sans-serif;
+  }
+  body{background:var(--cream);background-image:none;color:var(--ink);font-family:var(--font);line-height:1.5}
+  h1,h2,h3,.display{font-family:var(--display)}
+  #lockScreen::before{background:var(--green-deep)}
+  .lock-panel{background:#fff;border:1px solid var(--glass-border);border-radius:22px;backdrop-filter:none;box-shadow:0 20px 54px rgba(6,37,23,.2)}
+  .lock-title{color:var(--ink)}.lock-title h1{color:var(--green-deep)}.lock-title span{color:var(--ink-soft)}
+  .stamp-logo{background:var(--green-deep);color:#fff;border-color:rgba(255,255,255,.32);box-shadow:0 5px 14px rgba(23,75,56,.2)}
+  .keypad button{background:#f4f7f4;border:1px solid var(--glass-border);color:var(--green-deep);backdrop-filter:none}
+  .pin-dot{border-color:#94a69a}.pin-dot.filled{background:var(--green-mid);border-color:var(--green-mid)}
+  #lockError{color:#ad4b43}
+  .login-label{color:var(--ink-soft)}
+  .login-input{background:#f7f9f7;border-color:var(--glass-border);color:var(--ink)}
+  .login-input:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px var(--green-soft)}
+  .login-input:-webkit-autofill,.login-input:-webkit-autofill:hover,.login-input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 1000px #f7f9f7 inset}
+  .login-submit{background:var(--green-deep);color:#fff}
+  header{background:#fff;border-bottom:1px solid var(--glass-border);backdrop-filter:none;box-shadow:0 2px 8px rgba(25,55,39,.04)}
+  .header-text h1{color:var(--green-deep);font-size:17px;letter-spacing:-.035em}
+  .header-text span{color:var(--ink-soft);font-family:var(--font);letter-spacing:.06em}
+  .install-btn,.lock-btn{color:var(--green-deep)}
+  .search-box,.date-btn{background:#f7f9f7;border-color:var(--glass-border);color:var(--green-deep)}
+  .search-box input{color:var(--ink)}.search-box input::placeholder{color:var(--ink-soft)}
+  .tabs{gap:6px;padding-top:4px}
+  .tab{border-radius:9px 9px 0 0;color:var(--ink-soft);font-weight:600}
+  .tab.active{color:var(--green-deep);border-bottom-color:var(--stamp-red)}
+  main{max-width:960px;padding:24px}
+  .day-label{color:var(--ink-soft);font-family:var(--font);font-weight:700;letter-spacing:.04em}
+  .day-label::after{background:var(--glass-border)}
+  .card,.group-card,.tool-card{background:#fff;border:1px solid var(--glass-border);backdrop-filter:none;border-radius:15px;box-shadow:var(--shadow);padding:14px}
+  .card:active,.group-card:active{transform:translateY(-1px)}
+  .thumb,.group-avatar,.tool-icon{border-color:var(--glass-border);background:var(--green-soft);color:var(--green-deep)}
+  .group-avatar{font-family:var(--display)}
+  .status-badge{border-radius:7px;letter-spacing:.02em}
+  .status-badge.pending{color:#89651f;border-color:#bd9146;background:#f5eedf}
+  .status-badge.printed{color:var(--green-deep);border-color:var(--green-mid);background:var(--green-soft)}
+  .icon-btn{background:var(--green-soft);color:var(--green-deep);border:1px solid var(--glass-border)}
+  .icon-btn.wa{color:var(--green-deep);background:var(--green-soft)}
+  .icon-btn.del{color:#ad4b43;background:#f8eae8}
+  .grid-icon{background:#fff;border-color:var(--glass-border);backdrop-filter:none;box-shadow:0 3px 10px rgba(25,55,39,.06)}
+  .grid-name{color:var(--ink)}.grid-sub{color:var(--ink-soft)}
+  .empty-state{color:var(--ink-soft)}.empty-state .stamp-logo{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border)}
+  .tool-pick-btn{background:var(--green-deep);border-radius:10px}
+  .fab{background:var(--green-deep);border:0;box-shadow:0 8px 20px rgba(23,75,56,.24)}
+  .modal-overlay{background:rgba(14,34,23,.48);backdrop-filter:blur(3px)}
+  .modal-sheet{background:#fff;border-color:var(--glass-border);backdrop-filter:blur(16px) saturate(120%);border-radius:22px 22px 0 0;box-shadow:0 -10px 38px rgba(18,43,27,.16)}
+  .modal-sheet h2{font-family:var(--display)}
+  .field-label{font-family:var(--font);letter-spacing:.015em;text-transform:none}
+  .field input,.field select{background:#f8faf8;border-color:var(--glass-border);border-radius:10px}
+  .field input:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px var(--green-soft)}
+  .filedrop{background:#f8faf8;border-color:#b5c9ba;border-radius:13px}
+  .filedrop.has-file{background:var(--green-soft);border-color:var(--green-mid)}
+  .filedrop.drag-over{background:var(--green-soft);border-color:var(--green-mid);transform:none}
+  .filedrop-icon,.file-chip .chip-thumb{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border)}
+  .filedrop-browse,.view-actions button{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border);border-radius:10px}
+  .filedrop.has-file .filedrop-browse{background:var(--green-deep);color:#fff}
+  .progress-bar{background:#e5ebe6}.progress-fill{background:var(--green-mid)}
+  .toast{background:var(--ink);border-color:var(--glass-border);border-radius:12px}
+  .drag-drop-overlay{background:rgba(23,75,56,.25);border-color:var(--green-mid);border-radius:20px}
+  .select-check.checked{background:var(--green-mid);border-color:var(--green-mid)}
+  @media(max-width:639px){main{padding:16px}.grid-wrap{gap:10px 8px}.modal-sheet{max-height:90vh}}
 </style>
 </head>
 <body>
 
-<!-- ============ PIN LOCK ============ -->
-<div id="lockScreen">
-  <div class="lock-panel">
-    <div class="stamp-logo">HH</div>
+<!-- ============ FIREBASE LOGIN ============ -->
+<div id="lockScreen" role="main" aria-labelledby="loginTitle">
+  <form class="lock-panel" id="loginForm">
+    <div class="stamp-logo" aria-hidden="true">HH</div>
     <div class="lock-title">
-      <h1>H-H Book Photo State &amp; Book Center</h1>
-      <span id="lockSubtitle">ENTER YOUR PIN</span>
+      <h1 id="loginTitle">HH Book Center</h1>
+      <span>SECURE CLOUD LIBRARY</span>
     </div>
-    <div class="pin-dots" id="pinDots">
-      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-    </div>
-    <div id="lockError"></div>
-    <div class="keypad" id="keypad">
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-      <button data-k="clear" class="wide">CLEAR</button><button data-k="0">0</button><button data-k="back" class="wide">⌫</button>
-    </div>
-  </div>
+    <label class="login-label" for="loginEmail">Email</label>
+    <input class="login-input" id="loginEmail" type="email" autocomplete="username" inputmode="email" required>
+    <label class="login-label" for="loginPassword">Password</label>
+    <input class="login-input" id="loginPassword" type="password" autocomplete="current-password" required>
+    <div id="lockError" role="alert" aria-live="polite"></div>
+    <button class="login-submit" id="loginButton" type="submit">Log in</button>
+  </form>
 </div>
 
 <!-- ============ APP ============ -->
@@ -463,8 +533,8 @@
     <div class="header-top">
       <div class="stamp-logo">HH</div>
       <div class="header-text">
-        <h1>H-H Book Photo State</h1>
-        <span>&amp; BOOK CENTER · CLOUD</span>
+        <h1>HH Book Center</h1>
+        <span>CLOUD LIBRARY</span>
       </div>
       <button class="install-btn" id="toolsBtn" title="PDF/Photo Tools">🧰</button>
       <button class="install-btn" id="installBtn" title="Install App" style="display:none;">⬇️</button>
@@ -629,6 +699,7 @@
 <script type="module">
 // ================= FIREBASE =================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, addDoc, onSnapshot, query, orderBy,
   doc, updateDoc, deleteDoc, setDoc, serverTimestamp
@@ -643,8 +714,70 @@ const firebaseConfig = {
   appId: "1:786503882036:web:9e8e212fa919329616c161"
 };
 const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 const recordsCol = collection(db, "records");
+let stopRecordsListener = null;
+const lockScreen = document.getElementById('lockScreen');
+const appEl = document.getElementById('app');
+const loginForm = document.getElementById('loginForm');
+const loginButton = document.getElementById('loginButton');
+const loginError = document.getElementById('lockError');
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginError.textContent = '';
+  loginButton.disabled = true;
+  loginButton.textContent = 'Signing in…';
+  try {
+    await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value.trim(), document.getElementById('loginPassword').value);
+    document.getElementById('loginPassword').value = '';
+  } catch (error) {
+    const messages = {
+      'auth/invalid-credential': 'Email or password is incorrect.',
+      'auth/user-not-found': 'No account was found for this email.',
+      'auth/wrong-password': 'Email or password is incorrect.',
+      'auth/invalid-email': 'Enter a valid email address.',
+      'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
+      'auth/network-request-failed': 'Could not connect. Check your internet and retry.'
+    };
+    loginError.textContent = messages[error.code] || 'Sign-in failed. Check your account and try again.';
+    document.getElementById('loginPassword').value = '';
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = 'Log in';
+  }
+});
+
+setPersistence(auth, browserLocalPersistence)
+  .then(() => onAuthStateChanged(auth, (user) => {
+    if (stopRecordsListener) { stopRecordsListener(); stopRecordsListener = null; }
+    if (!user) {
+      allRecords = [];
+      renderList();
+      appEl.style.display = 'none';
+      lockScreen.style.display = 'flex';
+      return;
+    }
+    loginError.textContent = '';
+    lockScreen.style.display = 'none';
+    appEl.style.display = 'block';
+    const recordsQuery = query(recordsCol, orderBy('createdAt', 'desc'));
+    stopRecordsListener = onSnapshot(recordsQuery, (snap) => {
+      allRecords = [];
+      snap.forEach((record) => allRecords.push({ id: record.id, ...record.data() }));
+      renderList();
+    }, (error) => {
+      console.error('Cloud records listener failed:', error);
+      allRecords = [];
+      document.getElementById('listContainer').textContent = 'Could not load cloud files. Check access or connection, then refresh.';
+      showToast('Could not load cloud files');
+    });
+  }))
+  .catch((error) => {
+    console.error('Firebase auth initialization failed:', error);
+    loginError.textContent = 'Could not initialize secure sign-in. Check your connection and refresh.';
+  });
 
 // ================= CONFIG =================
 const CLOUDINARY_ACCOUNTS = [
@@ -660,85 +793,13 @@ const DRIVE_SCRIPT_URLS = [
   "https://script.google.com/macros/s/AKfycbywUdldHoITzer7A8ZLa-SpxM9cGesK4Z7AF6Cf-McapZCQulwniyTwCaZGWkQG2k9q-Q/exec"
 ];
 
-// ================= PIN LOCK =================
-const lockScreen = document.getElementById('lockScreen');
-const appEl = document.getElementById('app');
-const pinDots = document.querySelectorAll('.pin-dot');
-const lockError = document.getElementById('lockError');
-const lockSubtitle = document.getElementById('lockSubtitle');
-let pinBuffer = "";
-let settingNewPin = !localStorage.getItem('hh_pin');
-if(settingNewPin){ lockSubtitle.textContent = "SET A NEW PIN (4 digits)"; }
-let confirmPinStage = false;
-let firstPinTemp = "";
-
-function updateDots(){
-  pinDots.forEach((d,i)=> d.classList.toggle('filled', i < pinBuffer.length));
-}
-function shakeLock(){
-  lockScreen.style.animation = "none";
-  requestAnimationFrame(()=>{ lockScreen.style.animation = "shake .35s"; });
-}
-const styleShake = document.createElement('style');
-styleShake.textContent = `@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}`;
-document.head.appendChild(styleShake);
-
-document.getElementById('keypad').addEventListener('click', (e)=>{
-  const btn = e.target.closest('button');
-  if(!btn) return;
-  const k = btn.dataset.k;
-  lockError.textContent = "";
-  if(k === 'clear'){ pinBuffer = ""; updateDots(); return; }
-  if(k === 'back'){ pinBuffer = pinBuffer.slice(0,-1); updateDots(); return; }
-  if(pinBuffer.length >= 4) return;
-  pinBuffer += k;
-  updateDots();
-  if(pinBuffer.length === 4){
-    setTimeout(()=> handlePinComplete(), 150);
-  }
-});
-
-function handlePinComplete(){
-  if(settingNewPin){
-    if(!confirmPinStage){
-      firstPinTemp = pinBuffer;
-      pinBuffer = "";
-      updateDots();
-      confirmPinStage = true;
-      lockSubtitle.textContent = "ENTER PIN AGAIN";
-    } else {
-      if(pinBuffer === firstPinTemp){
-        localStorage.setItem('hh_pin', firstPinTemp);
-        unlockApp();
-      } else {
-        lockError.textContent = "PINs do not match, try again";
-        pinBuffer = ""; firstPinTemp = ""; confirmPinStage = false;
-        updateDots();
-        lockSubtitle.textContent = "SET A NEW PIN (4 digits)";
-      }
-    }
-  } else {
-    const savedPin = localStorage.getItem('hh_pin');
-    if(pinBuffer === savedPin){
-      unlockApp();
-    } else {
-      lockError.textContent = "Wrong PIN, try again";
-      shakeLock();
-      pinBuffer = "";
-      updateDots();
-    }
-  }
-}
-function unlockApp(){
-  lockScreen.style.display = "none";
-  appEl.style.display = "block";
-  pinBuffer = "";
-}
-document.getElementById('lockNowBtn').addEventListener('click', ()=>{
-  appEl.style.display = "none";
-  lockScreen.style.display = "flex";
-  pinBuffer = ""; updateDots();
-  lockError.textContent = "";
+// ================= SESSION CONTROLS =================
+document.getElementById('lockNowBtn').title = 'Log out';
+document.getElementById('lockNowBtn').setAttribute('aria-label', 'Log out of Cloud Library');
+document.getElementById('lockNowBtn').textContent = '↪';
+document.getElementById('lockNowBtn').addEventListener('click', async () => {
+  try { await signOut(auth); }
+  catch (error) { console.error('Firebase sign-out failed:', error); showToast('Could not log out. Try again.'); }
 });
 
 // ================= STATE =================
@@ -763,13 +824,7 @@ viewToggleBtn.addEventListener('click', ()=>{
   renderList();
 });
 
-// ================= FIRESTORE LISTENER =================
-const q = query(recordsCol, orderBy('createdAt', 'desc'));
-onSnapshot(q, (snap)=>{
-  allRecords = [];
-  snap.forEach(d => allRecords.push({ id: d.id, ...d.data() }));
-  renderList();
-});
+// Firestore records are subscribed only after Firebase confirms an authenticated session.
 
 // ================= TABS =================
 document.querySelectorAll('.tab').forEach(tab=>{
@@ -816,7 +871,7 @@ function fileIconFor(name){
     TXT:  '#6B7280', ZIP: '#B7791F', RAR: '#B7791F'
   };
   const color = colorMap[ext] || '#8A94A6';
-  const label = ext.length > 4 ? ext.slice(0,4) : ext;
+  const label = escapeHtml(ext.length > 4 ? ext.slice(0,4) : ext);
   return `<svg viewBox="0 0 48 56" width="100%" height="100%" style="max-width:44px;max-height:52px;">
     <path d="M6 2h22l14 14v36a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="${color}" stroke-width="2"/>
     <path d="M28 2v12a2 2 0 0 0 2 2h12" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
@@ -825,6 +880,7 @@ function fileIconFor(name){
   </svg>`;
 }
 function formatDayLabel(dateStr){
+  if(typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 'Unknown date';
   const [y,m,day] = dateStr.split('-').map(Number);
   const d = new Date(y, m-1, day);
   const today = new Date();
@@ -876,7 +932,7 @@ function renderList(){
 // ================= GROUPS (by customer name) =================
 function renderGroupsView(container){
   // Group ALL records (photos + files) by customerName — same name = same group/folder
-  const groups = {}; // key: lowercase name -> { name, items: [], latest: 0 }
+  const groups = Object.create(null); // key: lowercase name -> { name, items: [], latest: 0 }
   allRecords.forEach(r=>{
     const rawName = (r.customerName || 'No name').trim();
     const key = rawName.toLowerCase();
@@ -902,7 +958,8 @@ function renderGroupsView(container){
   container.innerHTML = list.map(g=>{
     const pendingCount = g.items.filter(i=>i.status!=='printed').length;
     const first = g.items.find(i=>i.type==='photo');
-    const avatar = first ? `<img src="${first.thumbUrl || first.fileUrl}" alt="">` : escapeHtml(g.name.slice(0,2).toUpperCase());
+    const avatarUrl = first ? safeRemoteUrl(first.thumbUrl || first.fileUrl) : '';
+    const avatar = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="">` : escapeHtml(g.name.slice(0,2).toUpperCase());
     return `
       <div class="group-card" data-group="${escapeHtml(g.name)}">
         <div class="group-avatar">${avatar}</div>
@@ -926,7 +983,8 @@ let groupSelectedIds = new Set();
 let currentGroupItems = [];
 
 function openGroupDetail(name){
-  currentGroupItems = allRecords.filter(r => (r.customerName || 'No name').trim() === name);
+  const groupKey = (name || 'No name').trim().toLowerCase();
+  currentGroupItems = allRecords.filter(r => (r.customerName || 'No name').trim().toLowerCase() === groupKey);
   groupSelectedIds = new Set();
   document.getElementById('groupTitle').textContent = name;
   renderGroupList();
@@ -940,17 +998,18 @@ function renderGroupList(){
   const el = document.getElementById('groupList');
   el.innerHTML = currentGroupItems.map(r=>{
     const checked = groupSelectedIds.has(r.id) ? 'checked' : '';
-    const thumb = r.type === 'photo'
-      ? `<img class="thumb" src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const thumb = thumbUrl
+      ? `<img class="thumb" src="${escapeHtml(thumbUrl)}" alt="">`
       : `<div class="thumb">${fileIconFor(r.fileName)}</div>`;
     return `
       <div class="card" style="margin:0 4px 10px 4px;">
         <div class="select-row" style="flex:1;">
-          <button class="select-check ${checked}" data-gcheck="${r.id}">${groupSelectedIds.has(r.id)?'✓':''}</button>
+          <button class="select-check ${checked}" data-gcheck="${escapeHtml(r.id)}">${groupSelectedIds.has(r.id)?'✓':''}</button>
           ${thumb}
-          <div class="card-info" data-gview="${r.id}" style="cursor:pointer;">
+          <div class="card-info" data-gview="${escapeHtml(r.id)}" style="cursor:pointer;">
             <div class="name">${escapeHtml(r.fileName || r.customerName)}</div>
-            <div class="meta"><span>${r.timeLabel || ''}</span></div>
+            <div class="meta"><span>${escapeHtml(r.timeLabel || '')}</span></div>
           </div>
         </div>
       </div>`;
@@ -1170,28 +1229,29 @@ function renderListView(container, filtered){
   filtered.forEach(r=>{
     const dayLabel = formatDayLabel(r.dateKey);
     if(dayLabel !== lastDay){
-      html += `<div class="day-label">${dayLabel}</div>`;
+      html += `<div class="day-label">${escapeHtml(dayLabel)}</div>`;
       lastDay = dayLabel;
     }
-    const thumb = r.type === 'photo'
-      ? `<img class="thumb" src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const thumb = thumbUrl
+      ? `<img class="thumb" src="${escapeHtml(thumbUrl)}" alt="">`
       : `<div class="thumb">${fileIconFor(r.fileName)}</div>`;
     const statusClass = r.status === 'printed' ? 'printed' : 'pending';
     const statusText = r.status === 'printed' ? 'PRINTED' : 'PENDING';
     html += `
-      <div class="card" data-id="${r.id}">
+      <div class="card" data-id="${escapeHtml(r.id)}">
         ${thumb}
         <div class="card-info">
           <div class="name">${escapeHtml(r.customerName || 'No name')}</div>
           <div class="meta">
-            <span>${r.timeLabel || ''}</span>
-            <span class="status-badge ${statusClass}" data-toggle-status="${r.id}">${statusText}</span>
+            <span>${escapeHtml(r.timeLabel || '')}</span>
+            <span class="status-badge ${statusClass}" data-toggle-status="${escapeHtml(r.id)}">${statusText}</span>
           </div>
         </div>
         <div class="card-actions">
-          <button class="icon-btn" data-view="${r.id}" title="View">👁️</button>
-          <button class="icon-btn wa" data-wa="${r.id}" title="WhatsApp">💬</button>
-          <button class="icon-btn del" data-del="${r.id}" title="Delete">🗑️</button>
+          <button class="icon-btn" data-view="${escapeHtml(r.id)}" title="View">👁️</button>
+          <button class="icon-btn wa" data-wa="${escapeHtml(r.id)}" title="WhatsApp">💬</button>
+          <button class="icon-btn del" data-del="${escapeHtml(r.id)}" title="Delete">🗑️</button>
         </div>
       </div>`;
   });
@@ -1205,18 +1265,19 @@ function renderGridView(container, filtered){
     const dayLabel = formatDayLabel(r.dateKey);
     if(dayLabel !== lastDay){
       if(lastDay !== null) html += `</div>`; // close previous grid-wrap
-      html += `<div class="day-label">${dayLabel}</div><div class="grid-wrap">`;
+      html += `<div class="day-label">${escapeHtml(dayLabel)}</div><div class="grid-wrap">`;
       lastDay = dayLabel;
     }
-    const icon = r.type === 'photo'
-      ? `<img src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const icon = thumbUrl
+      ? `<img src="${escapeHtml(thumbUrl)}" alt="">`
       : fileIconFor(r.fileName);
     const statusClass = r.status === 'printed' ? 'printed' : '';
     html += `
-      <div class="grid-tile" data-view="${r.id}">
+      <div class="grid-tile" data-view="${escapeHtml(r.id)}">
         <div class="grid-icon">${icon}<span class="status-dot ${statusClass}"></span></div>
         <div class="grid-name">${escapeHtml(r.customerName || 'No name')}</div>
-        <div class="grid-sub">${r.timeLabel || ''}</div>
+        <div class="grid-sub">${escapeHtml(r.timeLabel || '')}</div>
       </div>`;
   });
   html += `</div>`; // close final grid-wrap
@@ -1227,10 +1288,20 @@ function escapeHtml(s){
   d.textContent = s;
   return d.innerHTML;
 }
+function safeRemoteUrl(value){
+  const raw = String(value || '').trim();
+  if(!raw) return '';
+  try{
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  }catch(e){ return ''; }
+}
 
 function shareToWhatsApp(rec){
   if(!rec) return;
-  const msg = encodeURIComponent(`Hello ${rec.customerName || ''}, your file is ready: ${rec.fileUrl}`);
+  const fileUrl = safeRemoteUrl(rec.fileUrl);
+  if(!fileUrl) return showToast('This file link is invalid');
+  const msg = encodeURIComponent(`Hello ${rec.customerName || ''}, your file is ready: ${fileUrl}`);
   if(rec.phone){
     let phone = rec.phone.replace(/[^0-9]/g,'');
     if(phone.startsWith('0')) phone = '92' + phone.slice(1);
@@ -1251,8 +1322,10 @@ document.getElementById('listContainer').addEventListener('click', async (e)=>{
   if(statusBtn){
     const id = statusBtn.dataset.toggleStatus;
     const rec = allRecords.find(r=>r.id===id);
+    if(!rec) return;
     const newStatus = rec.status === 'printed' ? 'pending' : 'printed';
-    await updateDoc(doc(db,'records',id), { status: newStatus });
+    try{ await updateDoc(doc(db,'records',id), { status: newStatus }); }
+    catch(error){ console.error('Could not update file status:', error); showToast('Could not update file status'); }
     return;
   }
   if(viewBtn){ openViewModal(viewBtn.dataset.view); return; }
@@ -1264,8 +1337,10 @@ document.getElementById('listContainer').addEventListener('click', async (e)=>{
   if(delBtn){
     if(confirm('Delete this record? The file will also be removed permanently from cloud storage.')){
       const rec = allRecords.find(r=>r.id===delBtn.dataset.del);
-      await deleteDoc(doc(db,'records',delBtn.dataset.del));
-      if(rec && rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(()=>{}); }
+      if(!rec) return;
+      try{ await deleteDoc(doc(db,'records',delBtn.dataset.del)); }
+      catch(error){ console.error('Could not delete cloud file:', error); showToast('Could not delete this file'); return; }
+      if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(error=>console.error('Could not remove public share:', error)); }
       showToast('Deleted, cleaning up storage...');
       cleanupCloudStorage(rec).then((ok)=>{
         if(!ok) showToast('Could not delete from storage — please check');
@@ -1326,11 +1401,12 @@ function openViewModal(id){
   document.getElementById('viewTitle').textContent = rec.customerName || 'File';
   document.getElementById('viewMeta').textContent = `${rec.timeLabel} · ${rec.fileName || ''}`;
   const media = document.getElementById('viewMedia');
+  const fileUrl = safeRemoteUrl(rec.fileUrl);
   const isPdf = (rec.fileName||'').toLowerCase().endsWith('.pdf');
-  if(rec.type === 'photo'){
-    media.innerHTML = `<img src="${rec.fileUrl}" alt="">`;
-  } else if(isPdf){
-    media.innerHTML = `<iframe class="pdf-frame" src="${rec.fileUrl}"></iframe>`;
+  if(rec.type === 'photo' && fileUrl){
+    media.innerHTML = `<img src="${escapeHtml(fileUrl)}" alt="">`;
+  } else if(isPdf && fileUrl){
+    media.innerHTML = `<iframe class="pdf-frame" src="${escapeHtml(fileUrl)}" title="PDF preview"></iframe>`;
   } else {
     media.innerHTML = `<div class="file-icon-big">${fileIconFor(rec.fileName)}</div>`;
   }
@@ -1350,16 +1426,20 @@ viewOverlay.addEventListener('click', (e)=>{ if(e.target === viewOverlay) viewOv
 
 document.getElementById('viewDownloadBtn').addEventListener('click', ()=>{
   if(!currentViewRec) return;
+  const url = safeRemoteUrl(currentViewRec.downloadUrl || currentViewRec.fileUrl);
+  if(!url) return showToast('This file link is invalid');
   const a = document.createElement('a');
-  a.href = currentViewRec.downloadUrl || currentViewRec.fileUrl;
+  a.href = url;
   a.download = currentViewRec.fileName || 'file';
   a.target = '_blank';
+  a.rel = 'noopener noreferrer';
   document.body.appendChild(a); a.click(); a.remove();
 });
 document.getElementById('viewStatusBtn').addEventListener('click', async ()=>{
   if(!currentViewRec) return;
   const newStatus = currentViewRec.status === 'printed' ? 'pending' : 'printed';
-  await updateDoc(doc(db,'records',currentViewRec.id), { status: newStatus });
+  try{ await updateDoc(doc(db,'records',currentViewRec.id), { status: newStatus }); }
+  catch(error){ console.error('Could not update file status:', error); showToast('Could not update file status'); return; }
   currentViewRec.status = newStatus;
   document.getElementById('viewStatusBtn').textContent = newStatus === 'printed' ? '↺ Mark Pending' : '✅ Mark Printed';
 });
@@ -1370,9 +1450,10 @@ document.getElementById('viewDeleteBtn').addEventListener('click', async ()=>{
   if(!currentViewRec) return;
   if(confirm('Delete this record? The file will also be removed permanently from cloud storage.')){
     const rec = currentViewRec;
+    try{ await deleteDoc(doc(db,'records',rec.id)); }
+    catch(error){ console.error('Could not delete cloud file:', error); showToast('Could not delete this file'); return; }
     viewOverlay.classList.remove('open');
-    await deleteDoc(doc(db,'records',rec.id));
-    if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(()=>{}); }
+    if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(error=>console.error('Could not remove public share:', error)); }
     showToast('Deleted, cleaning up storage...');
     cleanupCloudStorage(rec).then((ok)=>{
       if(!ok) showToast('Could not delete from storage — please check');
@@ -1381,12 +1462,16 @@ document.getElementById('viewDeleteBtn').addEventListener('click', async ()=>{
 });
 document.getElementById('viewPrintBtn').addEventListener('click', ()=>{
   if(!currentViewRec) return;
+  const fileUrl = safeRemoteUrl(currentViewRec.fileUrl);
+  if(!fileUrl) return showToast('This file link is invalid');
   if(currentViewRec.type === 'photo'){
     const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>Print</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;}img{max-width:100%;}</style></head><body><img src="${currentViewRec.fileUrl}" onload="window.print();"></body></html>`);
+    if(!w) return showToast('Allow pop-ups to print this photo');
+    w.opener = null;
+    w.document.write(`<html><head><title>Print</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;}img{max-width:100%;}</style></head><body><img src="${escapeHtml(fileUrl)}" onload="window.print();"></body></html>`);
     w.document.close();
   } else {
-    window.open(currentViewRec.fileUrl, '_blank');
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
   }
 });
 
@@ -1415,13 +1500,16 @@ document.getElementById('viewShareBtn').addEventListener('click', async ()=>{
   if(SHARE_SITE_URL.includes('PASTE-SHARE-SITE-URL-HERE')){ showToast('Pehle share-site deploy karke URL set karo'); return; }
   try{
     if(!rec.shareId){
+      const fileUrl = safeRemoteUrl(rec.fileUrl);
+      const downloadUrl = safeRemoteUrl(rec.downloadUrl || rec.fileUrl);
+      if(!fileUrl || !downloadUrl) throw new Error('Invalid file URL');
       btn.disabled = true; btn.textContent = 'Creating...';
       const token = newShareToken();
       await setDoc(doc(db,'shares',token), {
         fileName: rec.fileName || 'file',
         type: rec.type || 'file',
-        fileUrl: rec.fileUrl || null,
-        downloadUrl: rec.downloadUrl || rec.fileUrl || null,
+        fileUrl,
+        downloadUrl,
         createdAt: serverTimestamp()
       });
       await updateDoc(doc(db,'records',rec.id), { shareId: token });

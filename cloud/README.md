@@ -14,20 +14,45 @@
 - Safari: Share button → **"Add to Home Screen"**
 - App ka icon home screen pe aa jayega, bilkul normal app ki tarah khulega
 
-## Pehli baar app kholte waqt
+## Firebase login aur Firestore rules
 
-- Pehli dafa **naya PIN set karne** ko kahega (4 digit) — jo bhi PIN yaad rakh sako wo set kar dena
-- Uske baad har baar app khulte waqt yehi PIN mangega
+- Firebase Console → **Authentication → Sign-in method** mein **Email/Password** enable karein.
+- Firebase Console → **Authentication → Users** se har allowed device user ka account manually banayein. App mein sign-up/account creation nahi hai.
+- Har device/browser profile par pehli baar email aur password se login karein. Session us device par save rahegi; agle dafa seedha app khulega. Logout karne ya browser/site data clear karne par dobara login karna hoga.
+- Firebase Console → **Authentication → Users** se allowed accounts ke **UIDs** copy karein. Neeche UID placeholder(s) ko apne UID(s) se replace karke Firestore → **Rules** mein publish karein. Unknown accounts ko yahan access nahi milega.
+- Rules editor ka poora purana content replace karein—sirf neeche rules ko existing public `match /{document=**}` ke neeche add na karein. Public catch-all rule rehne par woh data ko phir bhi sab ke liye khol sakta hai.
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAllowedUser() {
+      return request.auth != null
+        && request.auth.uid in ['PASTE_ALLOWED_FIREBASE_AUTH_UID_HERE'];
+    }
+
+    match /records/{recordId} {
+      allow read, write: if isAllowedUser();
+    }
+
+    match /shares/{shareId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAllowedUser();
+    }
+  }
+}
+```
+
+`shares` mein sirf random token se direct document read allowed hai taake public share links chal sakein; collection listing public nahi. `records` ka har read/write allowlist login maangta hai. Is Cloud Library ke current data paths `records` aur `shares` hain.
 
 ## Zaroori settings jo already ho chuki hain
 
 - ✅ Cloudinary (photos) — connected
 - ✅ Google Drive (files/documents) — connected
-- ✅ Firebase (database) — connected
+- ✅ Firebase Auth + Firestore — connected
 
-## Agar kabhi PIN bhool jao
-
-Browser settings mein jaake is site ka data/cache clear karna hoga — ya mujhe bata dena, main reset ka tareeqa de dunga.
+Agar Firebase Auth login ho jaye lekin files load na hon, rules mein apne authenticated user ka UID allowlist mein add karke rules publish karein.
 
 ## Baad mein add ho sakne wale features
 

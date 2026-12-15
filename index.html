@@ -279,6 +279,139 @@ label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{display:block;height:auto;overflow:visible}}
+
+/* HH Book Center — one clear brand across every workflow */
+:root{
+  --green:#174b38;--green-2:#24684d;--green-soft:#e8f1eb;
+  --brass:#bd9146;--brass-soft:#f5eedf;
+  --red:#ad4b43;--red-soft:#f8eae8;--ok:#24684d;--ok-soft:#e8f1eb;
+  --blue:#385c4b;--blue-soft:#edf2ee;--wa:#24684d;
+  --bg:#f2f5f2;--card:#fff;--ink:#1e3027;--muted:#65746b;--line:#dce5de;--field:#f8faf8;
+  --shadow:0 2px 5px rgba(25,55,39,.045),0 10px 28px rgba(25,55,39,.055);
+  --r:16px;--r-sm:11px;
+}
+:root[data-theme="dark"]{--bg:#121b16;--card:#1a261f;--ink:#e7eee9;--muted:#a1afa5;--line:#304037;--field:#17221b;--green-soft:#23382b;--brass-soft:#342d1e;--red-soft:#382321;--ok-soft:#23382b;--blue-soft:#25362c;--shadow:0 2px 5px rgba(0,0,0,.22),0 10px 28px rgba(0,0,0,.2)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121b16;--card:#1a261f;--ink:#e7eee9;--muted:#a1afa5;--line:#304037;--field:#17221b;--green-soft:#23382b;--brass-soft:#342d1e;--red-soft:#382321;--ok-soft:#23382b;--blue-soft:#25362c;--shadow:0 2px 5px rgba(0,0,0,.22),0 10px 28px rgba(0,0,0,.2)}}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);line-height:1.55}
+#loginOverlay{background:var(--green);color:var(--ink);}
+.lockbox{max-width:390px;padding:36px 32px;background:var(--card);color:var(--ink);border:1px solid rgba(255,255,255,.4);border-radius:22px;backdrop-filter:none;box-shadow:0 24px 70px rgba(5,31,20,.25);text-align:left}
+.lockbox:before{content:'HH';width:54px;height:54px;display:grid;place-items:center;margin-bottom:20px;border-radius:15px;background:var(--green);color:#fff;font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-.04em;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.lockbox h2{color:var(--green);font-size:23px;letter-spacing:-.04em}
+.lockbox p{margin:6px 0 22px;color:var(--muted);font-size:14px}
+#pinInput,#pinConfirm,.gin{border:1px solid var(--line);border-radius:11px;background:var(--field);color:var(--ink);letter-spacing:normal}
+#pinInput:focus,#pinConfirm:focus,.gin:focus{border-color:var(--green-2);outline:3px solid var(--green-soft)}
+.gout{color:var(--green-2)}
+#app{background:var(--bg)}
+.view{background:var(--bg)}
+.appbar{padding:14px 22px;padding-top:max(14px,env(safe-area-inset-top));gap:12px;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(25,55,39,.035)}
+.appbar h1{font-size:19px;letter-spacing:-.035em;color:var(--ink)}
+.appbar .btn{background:var(--field);color:var(--green);border:1px solid var(--line);border-radius:10px}
+.scroll{padding:24px}
+.wrap{max-width:1180px}
+.btn{min-height:42px;padding:9px 15px;border-radius:10px;background:var(--green);box-shadow:0 2px 4px rgba(23,75,56,.1);transition:transform .16s,box-shadow .16s,background .16s}
+.btn:hover{filter:none;background:var(--green-2);box-shadow:0 5px 12px rgba(23,75,56,.14)}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.brass{background:var(--brass);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.wa{background:var(--green-2);color:#fff}
+.btn.sm{min-height:35px;border-radius:9px}
+.field{min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--field);transition:border-color .15s,box-shadow .15s}
+.field:focus{border-color:var(--green-2);outline:0;box-shadow:0 0 0 3px var(--green-soft)}
+label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.015em}
+.card,.entry,.rcard,.kpi,.tscroll,.arch-filter{border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.card{padding:18px}
+.hero{padding:26px 28px 23px;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:var(--green);box-shadow:0 12px 28px rgba(23,75,56,.16)}
+.hero:after{display:none}
+.hero h1{color:#fff;font-size:20px;letter-spacing:-.03em}
+.hero small{color:#d4e3d9}
+.hero .icon-btn{border:1px solid rgba(255,255,255,.2);border-radius:11px;background:rgba(255,255,255,.1)}
+.baqaya{margin:23px 0 5px}
+.baqaya small{color:#d4e3d9}
+.baqaya b{border:0;padding:0;font-size:clamp(34px,6vw,48px);letter-spacing:-.045em}
+.hero-stats{gap:10px 30px;margin-top:19px;color:#d4e3d9}
+.hero-stats b{font-size:16px}
+.notice{border:1px solid #e3d3ad;border-radius:12px;background:var(--brass-soft);color:var(--ink);padding:13px 15px}
+.sec-title{margin:27px 2px 13px;font-size:18px;letter-spacing:-.025em}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px}
+.tile{min-height:132px;padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:0 2px 5px rgba(25,55,39,.035);transition:transform .16s,border-color .16s,box-shadow .16s}
+.tile:hover{transform:translateY(-2px);border-color:#9eb8a6;box-shadow:var(--shadow)}
+.tile .ic{width:40px;height:40px;border-radius:12px;background:var(--green-soft);color:var(--green);font-size:19px}
+.tile b{font-size:15px;letter-spacing:-.01em}
+.tile small{font-size:12px;line-height:1.5}
+.newband{margin-top:25px;padding:0 0 3px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.newband .sec-title{margin-top:23px}
+.newband .tile .ic{background:var(--brass-soft);color:#806126}
+.badge-new{background:var(--brass-soft);color:#74571d;border-radius:7px}
+.bottomnav{z-index:100;gap:6px;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(25,55,39,.05)}
+.bottomnav button{min-height:56px;padding:8px 6px;color:var(--muted);font-size:11px;transition:color .15s,background .15s}
+.bottomnav button span{font-size:18px}
+.bottomnav button.on{color:var(--green);background:var(--green-soft)}
+.side{background:var(--card);border-right:1px solid var(--line)}
+.side-head{padding:16px;border-bottom:1px solid var(--line)}
+.side-list{background:var(--card)}
+.cust{padding:12px 15px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);transition:background .14s}
+.cust:hover{background:var(--field)}
+.cust.act{background:var(--green-soft);box-shadow:inset 3px 0 0 var(--green-2)}
+.av{background:var(--green);font-family:var(--display)}
+.main{padding:22px}
+.lhead{margin-bottom:16px}
+.lhead h2{font-size:23px;letter-spacing:-.035em}
+.prof{background:var(--green-soft);border-radius:14px;padding:13px 15px}
+.stats{gap:10px;margin-bottom:15px}
+.stat{padding:13px 12px;border:1px solid transparent;border-radius:13px;text-align:left}
+.stat small{font-size:11px;letter-spacing:.02em}
+.stat b{font-size:19px}
+.seg{padding:4px;border-radius:11px;background:var(--field);border-color:var(--line)}
+.seg button{border-radius:8px;padding:10px}
+.entry{padding:17px;margin-bottom:18px}
+.tx{padding:12px 6px}
+.tbl{min-width:650px}
+.tbl th,.tbl td{padding:11px 13px;font-size:13px}
+.tbl th{background:var(--field);font-weight:700}
+.tscroll{overflow:auto}
+.rcard{padding:25px}
+.modal{backdrop-filter:blur(4px)}
+.sheet{border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 22px 65px rgba(13,34,23,.22)}
+.sheet h3{color:var(--green-2)}
+.toast{border-left:0;border-radius:12px;background:var(--ink);box-shadow:var(--shadow)}
+.kpi{padding:16px}
+.kpi b{font-size:22px}
+.stock-overview .kpi.alert{border-color:var(--red)}
+.due{padding:14px 16px}
+.net{border-bottom:2px solid currentColor}
+#installBanner{border:1px solid rgba(255,255,255,.18);border-radius:14px;box-shadow:var(--shadow)}
+#v-cloud iframe{background:var(--bg)!important}
+@media(min-width:900px){
+  #app{padding-bottom:0}
+  .view{width:100%;padding-left:218px}
+  .bottomnav{position:fixed;left:0;top:0;bottom:0;width:218px;padding:82px 12px 20px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);box-shadow:3px 0 16px rgba(25,55,39,.04)}
+  .bottomnav:before{content:'HH BOOK CENTER';position:absolute;top:24px;left:22px;color:var(--green);font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.035em}
+  .bottomnav button{flex:none;min-height:48px;padding:0 13px;flex-direction:row;justify-content:flex-start;gap:12px;border-radius:10px;font-size:13px}
+  .bottomnav button span{width:23px;font-size:17px}
+  .scroll{padding:28px}
+}
+@media(max-width:899px){
+  .scroll{padding:16px}
+  .main{padding:15px}
+  .appbar{padding-inline:14px}
+  .hero{padding:20px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+  .tile{min-height:126px;padding:14px}
+  .newband{margin-top:21px}
+}
+@media(max-width:420px){
+  .hero{padding:17px;border-radius:16px}
+  .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile{min-height:120px;padding:12px}
+  .tile .ic{width:36px;height:36px}
+  .stats{gap:6px}
+  .stat{padding:10px 8px}
+  .stat b{font-size:15px}
+  .appbar h1{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -1064,21 +1197,17 @@ async function pinStage(u) {
   if (ls.get(K_PIN) && ls.get(K_UID) === u.uid) setGate('pin'); else setGate('setpin');
 }
 async function onUser(u) {
-  const cached = ls.get(K_ROLE + u.uid);
-  if (cached) {   // known account: show the PIN screen at once, re-check access in the background
-    applyRole(cached); startData(); await pinStage(u);
-    resolveAccess(u).then(r => {
-      if (r.error) return;
-      if (!r.role) { ls.del(K_ROLE + u.uid); doLogout(true); return; }
-      ls.set(K_ROLE + u.uid, r.role); applyRole(r.role); if (currentView === 'settings') renderAccount();
-    });
-    return;
-  }
   setGate('loading', 'Checking your access...');
   const r = await resolveAccess(u);
   if (r.error) return setGate('retry');
-  if (!r.role) return setGate('denied', 'This account has no access. Ask the owner to add you.');
-  ls.set(K_ROLE + u.uid, r.role); applyRole(r.role); startData(); await pinStage(u);
+  if (!r.role) {
+    ls.del(K_ROLE + u.uid);
+    return setGate('denied', 'This account has no access. Ask the owner to add you.');
+  }
+  ls.set(K_ROLE + u.uid, r.role);
+  applyRole(r.role);
+  startData();
+  await pinStage(u);
 }
 async function doLogout(silent) {
   ['hh_pin_h', 'hh_pin_s', 'hh_pin_uid', 'hh_pin_fails', 'hh_pin_block', 'hh_main_pin'].forEach(ls.del);
@@ -1200,7 +1329,7 @@ function startData() {
     const d = snap.val() || {};
     extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
     extraLoaded = true; renderCurrent(); renderHome();
-  });
+  }, err => toast('Could not load settings: ' + err.message, 'err'));
 }
 
 function sync() {
