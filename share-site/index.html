@@ -43,11 +43,24 @@ function fail(msg){ card.innerHTML = '<div class="err">' + esc(msg) + '</div>'; 
 
 // Force browser download for Cloudinary files
 function downloadHref(d){
-  const u = d.downloadUrl || d.fileUrl || '';
-  if(u.includes('res.cloudinary.com') && u.includes('/upload/') && !u.includes('fl_attachment')){
-    return u.replace('/upload/', '/upload/fl_attachment/');
-  }
-  return u;
+  const raw = String(d.downloadUrl || d.fileUrl || '').trim();
+  if(!raw) return '';
+  try{
+    const url = new URL(raw);
+    if(url.protocol !== 'https:' || url.username || url.password) return '';
+    if(url.hostname === 'res.cloudinary.com' && url.pathname.includes('/upload/') && !url.pathname.includes('fl_attachment')){
+      url.pathname = url.pathname.replace('/upload/', '/upload/fl_attachment/');
+    }
+    return url.href;
+  }catch(e){ return ''; }
+}
+function safeFileUrl(value){
+  const raw = String(value || '').trim();
+  if(!raw) return '';
+  try{
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  }catch(e){ return ''; }
 }
 function iconFor(n){
   const e = (n||'').split('.').pop().toLowerCase();
@@ -65,14 +78,17 @@ try{
   const snap = await getDoc(doc(db,'shares',id));
   if(!snap.exists()) throw new Error('gone');
   const d = snap.data();
-  const preview = d.type === 'photo' && d.fileUrl
-    ? '<img src="' + esc(d.fileUrl) + '" alt="">'
+  const fileUrl = safeFileUrl(d.fileUrl);
+  const downloadUrl = downloadHref(d);
+  if(!downloadUrl) throw new Error('invalid file URL');
+  const preview = d.type === 'photo' && fileUrl
+    ? '<img src="' + esc(fileUrl) + '" alt="">'
     : '<div class="icon">' + iconFor(d.fileName) + '</div>';
   card.innerHTML =
     '<div class="preview">' + preview + '</div>' +
     '<h1>' + esc(d.fileName || 'File') + '</h1>' +
     '<p>Tap the button below to download this file.</p>' +
-    '<a class="btn" href="' + esc(downloadHref(d)) + '" download rel="noopener noreferrer">⬇️ Download</a>';
+    '<a class="btn" href="' + esc(downloadUrl) + '" download rel="noopener noreferrer">⬇️ Download</a>';
 }catch(e){
   fail('This link is invalid or has been removed.');
 }

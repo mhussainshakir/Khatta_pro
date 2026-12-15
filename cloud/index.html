@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HH Book Center — Cloud Library</title>
 <meta name="theme-color" content="#1F4D3A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -747,18 +747,36 @@ const styleShake = document.createElement('style');
 styleShake.textContent = `@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}`;
 document.head.appendChild(styleShake);
 
-document.getElementById('keypad').addEventListener('click', (e)=>{
-  const btn = e.target.closest('button');
-  if(!btn) return;
-  const k = btn.dataset.k;
+function handlePinKey(k){
   lockError.textContent = "";
   if(k === 'clear'){ pinBuffer = ""; updateDots(); return; }
   if(k === 'back'){ pinBuffer = pinBuffer.slice(0,-1); updateDots(); return; }
-  if(pinBuffer.length >= 4) return;
+  if(!/^\d$/.test(k) || pinBuffer.length >= 4) return;
   pinBuffer += k;
   updateDots();
   if(pinBuffer.length === 4){
-    setTimeout(()=> handlePinComplete(), 150);
+    const enteredPin = pinBuffer;
+    setTimeout(()=> { if(pinBuffer === enteredPin) handlePinComplete(); }, 150);
+  }
+}
+
+document.getElementById('keypad').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(btn) handlePinKey(btn.dataset.k);
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(lockScreen.style.display === 'none' || e.repeat) return;
+  if(e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input,textarea,select'))) return;
+  if(/^\d$/.test(e.key)){
+    e.preventDefault();
+    handlePinKey(e.key);
+  } else if(e.key === 'Backspace'){
+    e.preventDefault();
+    handlePinKey('back');
+  } else if(e.key === 'Escape' || e.key === 'Delete'){
+    e.preventDefault();
+    handlePinKey('clear');
   }
 });
 
@@ -773,6 +791,9 @@ function handlePinComplete(){
     } else {
       if(pinBuffer === firstPinTemp){
         localStorage.setItem('hh_pin', firstPinTemp);
+        settingNewPin = false;
+        confirmPinStage = false;
+        firstPinTemp = "";
         unlockApp();
       } else {
         lockError.textContent = "PINs do not match, try again";
@@ -803,6 +824,7 @@ document.getElementById('lockNowBtn').addEventListener('click', ()=>{
   lockScreen.style.display = "flex";
   pinBuffer = ""; updateDots();
   lockError.textContent = "";
+  lockSubtitle.textContent = settingNewPin ? (confirmPinStage ? "ENTER PIN AGAIN" : "SET A NEW PIN (4 digits)") : "ENTER YOUR PIN";
 });
 
 // ================= STATE =================
@@ -833,6 +855,11 @@ onSnapshot(q, (snap)=>{
   allRecords = [];
   snap.forEach(d => allRecords.push({ id: d.id, ...d.data() }));
   renderList();
+}, (error)=>{
+  console.error('Cloud records listener failed:', error);
+  allRecords = [];
+  document.getElementById('listContainer').textContent = 'Could not load cloud files. Check access or connection, then refresh.';
+  showToast('Could not load cloud files');
 });
 
 // ================= TABS =================
@@ -880,7 +907,7 @@ function fileIconFor(name){
     TXT:  '#6B7280', ZIP: '#B7791F', RAR: '#B7791F'
   };
   const color = colorMap[ext] || '#8A94A6';
-  const label = ext.length > 4 ? ext.slice(0,4) : ext;
+  const label = escapeHtml(ext.length > 4 ? ext.slice(0,4) : ext);
   return `<svg viewBox="0 0 48 56" width="100%" height="100%" style="max-width:44px;max-height:52px;">
     <path d="M6 2h22l14 14v36a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="${color}" stroke-width="2"/>
     <path d="M28 2v12a2 2 0 0 0 2 2h12" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
@@ -889,6 +916,7 @@ function fileIconFor(name){
   </svg>`;
 }
 function formatDayLabel(dateStr){
+  if(typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 'Unknown date';
   const [y,m,day] = dateStr.split('-').map(Number);
   const d = new Date(y, m-1, day);
   const today = new Date();
@@ -940,7 +968,7 @@ function renderList(){
 // ================= GROUPS (by customer name) =================
 function renderGroupsView(container){
   // Group ALL records (photos + files) by customerName — same name = same group/folder
-  const groups = {}; // key: lowercase name -> { name, items: [], latest: 0 }
+  const groups = Object.create(null); // key: lowercase name -> { name, items: [], latest: 0 }
   allRecords.forEach(r=>{
     const rawName = (r.customerName || 'No name').trim();
     const key = rawName.toLowerCase();
@@ -966,7 +994,8 @@ function renderGroupsView(container){
   container.innerHTML = list.map(g=>{
     const pendingCount = g.items.filter(i=>i.status!=='printed').length;
     const first = g.items.find(i=>i.type==='photo');
-    const avatar = first ? `<img src="${first.thumbUrl || first.fileUrl}" alt="">` : escapeHtml(g.name.slice(0,2).toUpperCase());
+    const avatarUrl = first ? safeRemoteUrl(first.thumbUrl || first.fileUrl) : '';
+    const avatar = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="">` : escapeHtml(g.name.slice(0,2).toUpperCase());
     return `
       <div class="group-card" data-group="${escapeHtml(g.name)}">
         <div class="group-avatar">${avatar}</div>
@@ -990,7 +1019,8 @@ let groupSelectedIds = new Set();
 let currentGroupItems = [];
 
 function openGroupDetail(name){
-  currentGroupItems = allRecords.filter(r => (r.customerName || 'No name').trim() === name);
+  const groupKey = (name || 'No name').trim().toLowerCase();
+  currentGroupItems = allRecords.filter(r => (r.customerName || 'No name').trim().toLowerCase() === groupKey);
   groupSelectedIds = new Set();
   document.getElementById('groupTitle').textContent = name;
   renderGroupList();
@@ -1004,17 +1034,18 @@ function renderGroupList(){
   const el = document.getElementById('groupList');
   el.innerHTML = currentGroupItems.map(r=>{
     const checked = groupSelectedIds.has(r.id) ? 'checked' : '';
-    const thumb = r.type === 'photo'
-      ? `<img class="thumb" src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const thumb = thumbUrl
+      ? `<img class="thumb" src="${escapeHtml(thumbUrl)}" alt="">`
       : `<div class="thumb">${fileIconFor(r.fileName)}</div>`;
     return `
       <div class="card" style="margin:0 4px 10px 4px;">
         <div class="select-row" style="flex:1;">
-          <button class="select-check ${checked}" data-gcheck="${r.id}">${groupSelectedIds.has(r.id)?'✓':''}</button>
+          <button class="select-check ${checked}" data-gcheck="${escapeHtml(r.id)}">${groupSelectedIds.has(r.id)?'✓':''}</button>
           ${thumb}
-          <div class="card-info" data-gview="${r.id}" style="cursor:pointer;">
+          <div class="card-info" data-gview="${escapeHtml(r.id)}" style="cursor:pointer;">
             <div class="name">${escapeHtml(r.fileName || r.customerName)}</div>
-            <div class="meta"><span>${r.timeLabel || ''}</span></div>
+            <div class="meta"><span>${escapeHtml(r.timeLabel || '')}</span></div>
           </div>
         </div>
       </div>`;
@@ -1234,28 +1265,29 @@ function renderListView(container, filtered){
   filtered.forEach(r=>{
     const dayLabel = formatDayLabel(r.dateKey);
     if(dayLabel !== lastDay){
-      html += `<div class="day-label">${dayLabel}</div>`;
+      html += `<div class="day-label">${escapeHtml(dayLabel)}</div>`;
       lastDay = dayLabel;
     }
-    const thumb = r.type === 'photo'
-      ? `<img class="thumb" src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const thumb = thumbUrl
+      ? `<img class="thumb" src="${escapeHtml(thumbUrl)}" alt="">`
       : `<div class="thumb">${fileIconFor(r.fileName)}</div>`;
     const statusClass = r.status === 'printed' ? 'printed' : 'pending';
     const statusText = r.status === 'printed' ? 'PRINTED' : 'PENDING';
     html += `
-      <div class="card" data-id="${r.id}">
+      <div class="card" data-id="${escapeHtml(r.id)}">
         ${thumb}
         <div class="card-info">
           <div class="name">${escapeHtml(r.customerName || 'No name')}</div>
           <div class="meta">
-            <span>${r.timeLabel || ''}</span>
-            <span class="status-badge ${statusClass}" data-toggle-status="${r.id}">${statusText}</span>
+            <span>${escapeHtml(r.timeLabel || '')}</span>
+            <span class="status-badge ${statusClass}" data-toggle-status="${escapeHtml(r.id)}">${statusText}</span>
           </div>
         </div>
         <div class="card-actions">
-          <button class="icon-btn" data-view="${r.id}" title="View">👁️</button>
-          <button class="icon-btn wa" data-wa="${r.id}" title="WhatsApp">💬</button>
-          <button class="icon-btn del" data-del="${r.id}" title="Delete">🗑️</button>
+          <button class="icon-btn" data-view="${escapeHtml(r.id)}" title="View">👁️</button>
+          <button class="icon-btn wa" data-wa="${escapeHtml(r.id)}" title="WhatsApp">💬</button>
+          <button class="icon-btn del" data-del="${escapeHtml(r.id)}" title="Delete">🗑️</button>
         </div>
       </div>`;
   });
@@ -1269,18 +1301,19 @@ function renderGridView(container, filtered){
     const dayLabel = formatDayLabel(r.dateKey);
     if(dayLabel !== lastDay){
       if(lastDay !== null) html += `</div>`; // close previous grid-wrap
-      html += `<div class="day-label">${dayLabel}</div><div class="grid-wrap">`;
+      html += `<div class="day-label">${escapeHtml(dayLabel)}</div><div class="grid-wrap">`;
       lastDay = dayLabel;
     }
-    const icon = r.type === 'photo'
-      ? `<img src="${r.thumbUrl || r.fileUrl}" alt="">`
+    const thumbUrl = r.type === 'photo' ? safeRemoteUrl(r.thumbUrl || r.fileUrl) : '';
+    const icon = thumbUrl
+      ? `<img src="${escapeHtml(thumbUrl)}" alt="">`
       : fileIconFor(r.fileName);
     const statusClass = r.status === 'printed' ? 'printed' : '';
     html += `
-      <div class="grid-tile" data-view="${r.id}">
+      <div class="grid-tile" data-view="${escapeHtml(r.id)}">
         <div class="grid-icon">${icon}<span class="status-dot ${statusClass}"></span></div>
         <div class="grid-name">${escapeHtml(r.customerName || 'No name')}</div>
-        <div class="grid-sub">${r.timeLabel || ''}</div>
+        <div class="grid-sub">${escapeHtml(r.timeLabel || '')}</div>
       </div>`;
   });
   html += `</div>`; // close final grid-wrap
@@ -1291,10 +1324,20 @@ function escapeHtml(s){
   d.textContent = s;
   return d.innerHTML;
 }
+function safeRemoteUrl(value){
+  const raw = String(value || '').trim();
+  if(!raw) return '';
+  try{
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  }catch(e){ return ''; }
+}
 
 function shareToWhatsApp(rec){
   if(!rec) return;
-  const msg = encodeURIComponent(`Hello ${rec.customerName || ''}, your file is ready: ${rec.fileUrl}`);
+  const fileUrl = safeRemoteUrl(rec.fileUrl);
+  if(!fileUrl) return showToast('This file link is invalid');
+  const msg = encodeURIComponent(`Hello ${rec.customerName || ''}, your file is ready: ${fileUrl}`);
   if(rec.phone){
     let phone = rec.phone.replace(/[^0-9]/g,'');
     if(phone.startsWith('0')) phone = '92' + phone.slice(1);
@@ -1315,8 +1358,10 @@ document.getElementById('listContainer').addEventListener('click', async (e)=>{
   if(statusBtn){
     const id = statusBtn.dataset.toggleStatus;
     const rec = allRecords.find(r=>r.id===id);
+    if(!rec) return;
     const newStatus = rec.status === 'printed' ? 'pending' : 'printed';
-    await updateDoc(doc(db,'records',id), { status: newStatus });
+    try{ await updateDoc(doc(db,'records',id), { status: newStatus }); }
+    catch(error){ console.error('Could not update file status:', error); showToast('Could not update file status'); }
     return;
   }
   if(viewBtn){ openViewModal(viewBtn.dataset.view); return; }
@@ -1328,8 +1373,10 @@ document.getElementById('listContainer').addEventListener('click', async (e)=>{
   if(delBtn){
     if(confirm('Delete this record? The file will also be removed permanently from cloud storage.')){
       const rec = allRecords.find(r=>r.id===delBtn.dataset.del);
-      await deleteDoc(doc(db,'records',delBtn.dataset.del));
-      if(rec && rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(()=>{}); }
+      if(!rec) return;
+      try{ await deleteDoc(doc(db,'records',delBtn.dataset.del)); }
+      catch(error){ console.error('Could not delete cloud file:', error); showToast('Could not delete this file'); return; }
+      if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(error=>console.error('Could not remove public share:', error)); }
       showToast('Deleted, cleaning up storage...');
       cleanupCloudStorage(rec).then((ok)=>{
         if(!ok) showToast('Could not delete from storage — please check');
@@ -1390,11 +1437,12 @@ function openViewModal(id){
   document.getElementById('viewTitle').textContent = rec.customerName || 'File';
   document.getElementById('viewMeta').textContent = `${rec.timeLabel} · ${rec.fileName || ''}`;
   const media = document.getElementById('viewMedia');
+  const fileUrl = safeRemoteUrl(rec.fileUrl);
   const isPdf = (rec.fileName||'').toLowerCase().endsWith('.pdf');
-  if(rec.type === 'photo'){
-    media.innerHTML = `<img src="${rec.fileUrl}" alt="">`;
-  } else if(isPdf){
-    media.innerHTML = `<iframe class="pdf-frame" src="${rec.fileUrl}"></iframe>`;
+  if(rec.type === 'photo' && fileUrl){
+    media.innerHTML = `<img src="${escapeHtml(fileUrl)}" alt="">`;
+  } else if(isPdf && fileUrl){
+    media.innerHTML = `<iframe class="pdf-frame" src="${escapeHtml(fileUrl)}" title="PDF preview"></iframe>`;
   } else {
     media.innerHTML = `<div class="file-icon-big">${fileIconFor(rec.fileName)}</div>`;
   }
@@ -1414,16 +1462,20 @@ viewOverlay.addEventListener('click', (e)=>{ if(e.target === viewOverlay) viewOv
 
 document.getElementById('viewDownloadBtn').addEventListener('click', ()=>{
   if(!currentViewRec) return;
+  const url = safeRemoteUrl(currentViewRec.downloadUrl || currentViewRec.fileUrl);
+  if(!url) return showToast('This file link is invalid');
   const a = document.createElement('a');
-  a.href = currentViewRec.downloadUrl || currentViewRec.fileUrl;
+  a.href = url;
   a.download = currentViewRec.fileName || 'file';
   a.target = '_blank';
+  a.rel = 'noopener noreferrer';
   document.body.appendChild(a); a.click(); a.remove();
 });
 document.getElementById('viewStatusBtn').addEventListener('click', async ()=>{
   if(!currentViewRec) return;
   const newStatus = currentViewRec.status === 'printed' ? 'pending' : 'printed';
-  await updateDoc(doc(db,'records',currentViewRec.id), { status: newStatus });
+  try{ await updateDoc(doc(db,'records',currentViewRec.id), { status: newStatus }); }
+  catch(error){ console.error('Could not update file status:', error); showToast('Could not update file status'); return; }
   currentViewRec.status = newStatus;
   document.getElementById('viewStatusBtn').textContent = newStatus === 'printed' ? '↺ Mark Pending' : '✅ Mark Printed';
 });
@@ -1434,9 +1486,10 @@ document.getElementById('viewDeleteBtn').addEventListener('click', async ()=>{
   if(!currentViewRec) return;
   if(confirm('Delete this record? The file will also be removed permanently from cloud storage.')){
     const rec = currentViewRec;
+    try{ await deleteDoc(doc(db,'records',rec.id)); }
+    catch(error){ console.error('Could not delete cloud file:', error); showToast('Could not delete this file'); return; }
     viewOverlay.classList.remove('open');
-    await deleteDoc(doc(db,'records',rec.id));
-    if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(()=>{}); }
+    if(rec.shareId){ deleteDoc(doc(db,'shares',rec.shareId)).catch(error=>console.error('Could not remove public share:', error)); }
     showToast('Deleted, cleaning up storage...');
     cleanupCloudStorage(rec).then((ok)=>{
       if(!ok) showToast('Could not delete from storage — please check');
@@ -1445,12 +1498,16 @@ document.getElementById('viewDeleteBtn').addEventListener('click', async ()=>{
 });
 document.getElementById('viewPrintBtn').addEventListener('click', ()=>{
   if(!currentViewRec) return;
+  const fileUrl = safeRemoteUrl(currentViewRec.fileUrl);
+  if(!fileUrl) return showToast('This file link is invalid');
   if(currentViewRec.type === 'photo'){
     const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>Print</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;}img{max-width:100%;}</style></head><body><img src="${currentViewRec.fileUrl}" onload="window.print();"></body></html>`);
+    if(!w) return showToast('Allow pop-ups to print this photo');
+    w.opener = null;
+    w.document.write(`<html><head><title>Print</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;}img{max-width:100%;}</style></head><body><img src="${escapeHtml(fileUrl)}" onload="window.print();"></body></html>`);
     w.document.close();
   } else {
-    window.open(currentViewRec.fileUrl, '_blank');
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
   }
 });
 
@@ -1479,13 +1536,16 @@ document.getElementById('viewShareBtn').addEventListener('click', async ()=>{
   if(SHARE_SITE_URL.includes('PASTE-SHARE-SITE-URL-HERE')){ showToast('Pehle share-site deploy karke URL set karo'); return; }
   try{
     if(!rec.shareId){
+      const fileUrl = safeRemoteUrl(rec.fileUrl);
+      const downloadUrl = safeRemoteUrl(rec.downloadUrl || rec.fileUrl);
+      if(!fileUrl || !downloadUrl) throw new Error('Invalid file URL');
       btn.disabled = true; btn.textContent = 'Creating...';
       const token = newShareToken();
       await setDoc(doc(db,'shares',token), {
         fileName: rec.fileName || 'file',
         type: rec.type || 'file',
-        fileUrl: rec.fileUrl || null,
-        downloadUrl: rec.downloadUrl || rec.fileUrl || null,
+        fileUrl,
+        downloadUrl,
         createdAt: serverTimestamp()
       });
       await updateDoc(doc(db,'records',rec.id), { shareId: token });

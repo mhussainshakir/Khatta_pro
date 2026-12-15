@@ -1197,21 +1197,17 @@ async function pinStage(u) {
   if (ls.get(K_PIN) && ls.get(K_UID) === u.uid) setGate('pin'); else setGate('setpin');
 }
 async function onUser(u) {
-  const cached = ls.get(K_ROLE + u.uid);
-  if (cached) {   // known account: show the PIN screen at once, re-check access in the background
-    applyRole(cached); startData(); await pinStage(u);
-    resolveAccess(u).then(r => {
-      if (r.error) return;
-      if (!r.role) { ls.del(K_ROLE + u.uid); doLogout(true); return; }
-      ls.set(K_ROLE + u.uid, r.role); applyRole(r.role); if (currentView === 'settings') renderAccount();
-    });
-    return;
-  }
   setGate('loading', 'Checking your access...');
   const r = await resolveAccess(u);
   if (r.error) return setGate('retry');
-  if (!r.role) return setGate('denied', 'This account has no access. Ask the owner to add you.');
-  ls.set(K_ROLE + u.uid, r.role); applyRole(r.role); startData(); await pinStage(u);
+  if (!r.role) {
+    ls.del(K_ROLE + u.uid);
+    return setGate('denied', 'This account has no access. Ask the owner to add you.');
+  }
+  ls.set(K_ROLE + u.uid, r.role);
+  applyRole(r.role);
+  startData();
+  await pinStage(u);
 }
 async function doLogout(silent) {
   ['hh_pin_h', 'hh_pin_s', 'hh_pin_uid', 'hh_pin_fails', 'hh_pin_block', 'hh_main_pin'].forEach(ls.del);
@@ -1333,7 +1329,7 @@ function startData() {
     const d = snap.val() || {};
     extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
     extraLoaded = true; renderCurrent(); renderHome();
-  });
+  }, err => toast('Could not load settings: ' + err.message, 'err'));
 }
 
 function sync() {
