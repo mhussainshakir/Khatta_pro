@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hh-book-center-v3';
+const CACHE_NAME = 'hh-book-center-v4';
 const APP_SHELL = [
   './index.html',
   './manifest.json',

@@ -79,6 +79,11 @@
     display:flex; flex-direction:column; align-items:center; gap:22px;
     box-shadow:0 20px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
   }
+  .login-label{align-self:stretch;color:#BFEAD6;font-size:12px;font-weight:700;text-align:left;margin-bottom:-16px}
+  .login-input{width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(0,0,0,.2);color:var(--cream);font-size:15px;outline:none}
+  .login-input:focus{border-color:var(--cream);box-shadow:0 0 0 3px rgba(246,241,228,.18)}
+  .login-submit{width:100%;min-height:46px;border-radius:11px;background:var(--cream);color:var(--green-deep);font-size:14px;font-weight:800}
+  .login-submit:disabled{opacity:.6;cursor:wait}
   .stamp-logo{
     width:96px; height:96px; border-radius:50%;
     border:1.5px solid rgba(255,255,255,0.5);
@@ -452,6 +457,11 @@
   .keypad button{background:#f4f7f4;border:1px solid var(--glass-border);color:var(--green-deep);backdrop-filter:none}
   .pin-dot{border-color:#94a69a}.pin-dot.filled{background:var(--green-mid);border-color:var(--green-mid)}
   #lockError{color:#ad4b43}
+  .login-label{color:var(--ink-soft)}
+  .login-input{background:#f7f9f7;border-color:var(--glass-border);color:var(--ink)}
+  .login-input:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px var(--green-soft)}
+  .login-input:-webkit-autofill,.login-input:-webkit-autofill:hover,.login-input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 1000px #f7f9f7 inset}
+  .login-submit{background:var(--green-deep);color:#fff}
   header{background:#fff;border-bottom:1px solid var(--glass-border);backdrop-filter:none;box-shadow:0 2px 8px rgba(25,55,39,.04)}
   .header-text h1{color:var(--green-deep);font-size:17px;letter-spacing:-.035em}
   .header-text span{color:var(--ink-soft);font-family:var(--font);letter-spacing:.06em}
@@ -500,25 +510,21 @@
 </head>
 <body>
 
-<!-- ============ PIN LOCK ============ -->
-<div id="lockScreen">
-  <div class="lock-panel">
-    <div class="stamp-logo">HH</div>
+<!-- ============ FIREBASE LOGIN ============ -->
+<div id="lockScreen" role="main" aria-labelledby="loginTitle">
+  <form class="lock-panel" id="loginForm">
+    <div class="stamp-logo" aria-hidden="true">HH</div>
     <div class="lock-title">
-      <h1>HH Book Center</h1>
-      <span id="lockSubtitle">ENTER YOUR PIN</span>
+      <h1 id="loginTitle">HH Book Center</h1>
+      <span>SECURE CLOUD LIBRARY</span>
     </div>
-    <div class="pin-dots" id="pinDots">
-      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-    </div>
-    <div id="lockError"></div>
-    <div class="keypad" id="keypad">
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-      <button data-k="clear" class="wide">CLEAR</button><button data-k="0">0</button><button data-k="back" class="wide">⌫</button>
-    </div>
-  </div>
+    <label class="login-label" for="loginEmail">Email</label>
+    <input class="login-input" id="loginEmail" type="email" autocomplete="username" inputmode="email" required>
+    <label class="login-label" for="loginPassword">Password</label>
+    <input class="login-input" id="loginPassword" type="password" autocomplete="current-password" required>
+    <div id="lockError" role="alert" aria-live="polite"></div>
+    <button class="login-submit" id="loginButton" type="submit">Log in</button>
+  </form>
 </div>
 
 <!-- ============ APP ============ -->
@@ -693,6 +699,7 @@
 <script type="module">
 // ================= FIREBASE =================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, addDoc, onSnapshot, query, orderBy,
   doc, updateDoc, deleteDoc, setDoc, serverTimestamp
@@ -707,8 +714,70 @@ const firebaseConfig = {
   appId: "1:786503882036:web:9e8e212fa919329616c161"
 };
 const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 const recordsCol = collection(db, "records");
+let stopRecordsListener = null;
+const lockScreen = document.getElementById('lockScreen');
+const appEl = document.getElementById('app');
+const loginForm = document.getElementById('loginForm');
+const loginButton = document.getElementById('loginButton');
+const loginError = document.getElementById('lockError');
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginError.textContent = '';
+  loginButton.disabled = true;
+  loginButton.textContent = 'Signing in…';
+  try {
+    await signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value.trim(), document.getElementById('loginPassword').value);
+    document.getElementById('loginPassword').value = '';
+  } catch (error) {
+    const messages = {
+      'auth/invalid-credential': 'Email or password is incorrect.',
+      'auth/user-not-found': 'No account was found for this email.',
+      'auth/wrong-password': 'Email or password is incorrect.',
+      'auth/invalid-email': 'Enter a valid email address.',
+      'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
+      'auth/network-request-failed': 'Could not connect. Check your internet and retry.'
+    };
+    loginError.textContent = messages[error.code] || 'Sign-in failed. Check your account and try again.';
+    document.getElementById('loginPassword').value = '';
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = 'Log in';
+  }
+});
+
+setPersistence(auth, browserLocalPersistence)
+  .then(() => onAuthStateChanged(auth, (user) => {
+    if (stopRecordsListener) { stopRecordsListener(); stopRecordsListener = null; }
+    if (!user) {
+      allRecords = [];
+      renderList();
+      appEl.style.display = 'none';
+      lockScreen.style.display = 'flex';
+      return;
+    }
+    loginError.textContent = '';
+    lockScreen.style.display = 'none';
+    appEl.style.display = 'block';
+    const recordsQuery = query(recordsCol, orderBy('createdAt', 'desc'));
+    stopRecordsListener = onSnapshot(recordsQuery, (snap) => {
+      allRecords = [];
+      snap.forEach((record) => allRecords.push({ id: record.id, ...record.data() }));
+      renderList();
+    }, (error) => {
+      console.error('Cloud records listener failed:', error);
+      allRecords = [];
+      document.getElementById('listContainer').textContent = 'Could not load cloud files. Check access or connection, then refresh.';
+      showToast('Could not load cloud files');
+    });
+  }))
+  .catch((error) => {
+    console.error('Firebase auth initialization failed:', error);
+    loginError.textContent = 'Could not initialize secure sign-in. Check your connection and refresh.';
+  });
 
 // ================= CONFIG =================
 const CLOUDINARY_ACCOUNTS = [
@@ -724,107 +793,13 @@ const DRIVE_SCRIPT_URLS = [
   "https://script.google.com/macros/s/AKfycbywUdldHoITzer7A8ZLa-SpxM9cGesK4Z7AF6Cf-McapZCQulwniyTwCaZGWkQG2k9q-Q/exec"
 ];
 
-// ================= PIN LOCK =================
-const lockScreen = document.getElementById('lockScreen');
-const appEl = document.getElementById('app');
-const pinDots = document.querySelectorAll('.pin-dot');
-const lockError = document.getElementById('lockError');
-const lockSubtitle = document.getElementById('lockSubtitle');
-let pinBuffer = "";
-let settingNewPin = !localStorage.getItem('hh_pin');
-if(settingNewPin){ lockSubtitle.textContent = "SET A NEW PIN (4 digits)"; }
-let confirmPinStage = false;
-let firstPinTemp = "";
-
-function updateDots(){
-  pinDots.forEach((d,i)=> d.classList.toggle('filled', i < pinBuffer.length));
-}
-function shakeLock(){
-  lockScreen.style.animation = "none";
-  requestAnimationFrame(()=>{ lockScreen.style.animation = "shake .35s"; });
-}
-const styleShake = document.createElement('style');
-styleShake.textContent = `@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}`;
-document.head.appendChild(styleShake);
-
-function handlePinKey(k){
-  lockError.textContent = "";
-  if(k === 'clear'){ pinBuffer = ""; updateDots(); return; }
-  if(k === 'back'){ pinBuffer = pinBuffer.slice(0,-1); updateDots(); return; }
-  if(!/^\d$/.test(k) || pinBuffer.length >= 4) return;
-  pinBuffer += k;
-  updateDots();
-  if(pinBuffer.length === 4){
-    const enteredPin = pinBuffer;
-    setTimeout(()=> { if(pinBuffer === enteredPin) handlePinComplete(); }, 150);
-  }
-}
-
-document.getElementById('keypad').addEventListener('click', (e)=>{
-  const btn = e.target.closest('button');
-  if(btn) handlePinKey(btn.dataset.k);
-});
-
-document.addEventListener('keydown', (e)=>{
-  if(lockScreen.style.display === 'none' || e.repeat) return;
-  if(e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input,textarea,select'))) return;
-  if(/^\d$/.test(e.key)){
-    e.preventDefault();
-    handlePinKey(e.key);
-  } else if(e.key === 'Backspace'){
-    e.preventDefault();
-    handlePinKey('back');
-  } else if(e.key === 'Escape' || e.key === 'Delete'){
-    e.preventDefault();
-    handlePinKey('clear');
-  }
-});
-
-function handlePinComplete(){
-  if(settingNewPin){
-    if(!confirmPinStage){
-      firstPinTemp = pinBuffer;
-      pinBuffer = "";
-      updateDots();
-      confirmPinStage = true;
-      lockSubtitle.textContent = "ENTER PIN AGAIN";
-    } else {
-      if(pinBuffer === firstPinTemp){
-        localStorage.setItem('hh_pin', firstPinTemp);
-        settingNewPin = false;
-        confirmPinStage = false;
-        firstPinTemp = "";
-        unlockApp();
-      } else {
-        lockError.textContent = "PINs do not match, try again";
-        pinBuffer = ""; firstPinTemp = ""; confirmPinStage = false;
-        updateDots();
-        lockSubtitle.textContent = "SET A NEW PIN (4 digits)";
-      }
-    }
-  } else {
-    const savedPin = localStorage.getItem('hh_pin');
-    if(pinBuffer === savedPin){
-      unlockApp();
-    } else {
-      lockError.textContent = "Wrong PIN, try again";
-      shakeLock();
-      pinBuffer = "";
-      updateDots();
-    }
-  }
-}
-function unlockApp(){
-  lockScreen.style.display = "none";
-  appEl.style.display = "block";
-  pinBuffer = "";
-}
-document.getElementById('lockNowBtn').addEventListener('click', ()=>{
-  appEl.style.display = "none";
-  lockScreen.style.display = "flex";
-  pinBuffer = ""; updateDots();
-  lockError.textContent = "";
-  lockSubtitle.textContent = settingNewPin ? (confirmPinStage ? "ENTER PIN AGAIN" : "SET A NEW PIN (4 digits)") : "ENTER YOUR PIN";
+// ================= SESSION CONTROLS =================
+document.getElementById('lockNowBtn').title = 'Log out';
+document.getElementById('lockNowBtn').setAttribute('aria-label', 'Log out of Cloud Library');
+document.getElementById('lockNowBtn').textContent = '↪';
+document.getElementById('lockNowBtn').addEventListener('click', async () => {
+  try { await signOut(auth); }
+  catch (error) { console.error('Firebase sign-out failed:', error); showToast('Could not log out. Try again.'); }
 });
 
 // ================= STATE =================
@@ -849,18 +824,7 @@ viewToggleBtn.addEventListener('click', ()=>{
   renderList();
 });
 
-// ================= FIRESTORE LISTENER =================
-const q = query(recordsCol, orderBy('createdAt', 'desc'));
-onSnapshot(q, (snap)=>{
-  allRecords = [];
-  snap.forEach(d => allRecords.push({ id: d.id, ...d.data() }));
-  renderList();
-}, (error)=>{
-  console.error('Cloud records listener failed:', error);
-  allRecords = [];
-  document.getElementById('listContainer').textContent = 'Could not load cloud files. Check access or connection, then refresh.';
-  showToast('Could not load cloud files');
-});
+// Firestore records are subscribed only after Firebase confirms an authenticated session.
 
 // ================= TABS =================
 document.querySelectorAll('.tab').forEach(tab=>{
