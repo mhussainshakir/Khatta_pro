@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>H-H Book Photo State &amp; Book Center</title>
+<title>HH Book Center — Cloud Library</title>
 <meta name="theme-color" content="#1F4D3A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --green-deep:#1F4D3A;
@@ -432,6 +432,70 @@
   .drag-drop-inner .dd-icon{ font-size:44px; }
 
   @media(min-width:640px){ header{ padding-left:24px; padding-right:24px; } }
+
+  /* HH Book Center brand system shared with the ledger app */
+  :root{
+    --green-deep:#174b38;--green-mid:#24684d;--green-soft:#e8f1eb;
+    --cream:#f2f5f2;--paper-line:#dce5de;--ink:#1e3027;--ink-soft:#65746b;
+    --stamp-red:#bd9146;--shadow:0 3px 12px rgba(25,55,39,.08);
+    --glass-bg:#fff;--glass-bg-strong:#fff;--glass-border:#dce5de;--glass-blur:none;
+    --glass-dark-bg:#174b38;--glass-dark-border:rgba(255,255,255,.16);
+    --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --display:'Bricolage Grotesque','Manrope',system-ui,sans-serif;
+  }
+  body{background:var(--cream);background-image:none;color:var(--ink);font-family:var(--font);line-height:1.5}
+  h1,h2,h3,.display{font-family:var(--display)}
+  #lockScreen::before{background:var(--green-deep)}
+  .lock-panel{background:#fff;border:1px solid var(--glass-border);border-radius:22px;backdrop-filter:none;box-shadow:0 20px 54px rgba(6,37,23,.2)}
+  .lock-title{color:var(--ink)}.lock-title h1{color:var(--green-deep)}.lock-title span{color:var(--ink-soft)}
+  .stamp-logo{background:var(--green-deep);color:#fff;border-color:rgba(255,255,255,.32);box-shadow:0 5px 14px rgba(23,75,56,.2)}
+  .keypad button{background:#f4f7f4;border:1px solid var(--glass-border);color:var(--green-deep);backdrop-filter:none}
+  .pin-dot{border-color:#94a69a}.pin-dot.filled{background:var(--green-mid);border-color:var(--green-mid)}
+  #lockError{color:#ad4b43}
+  header{background:#fff;border-bottom:1px solid var(--glass-border);backdrop-filter:none;box-shadow:0 2px 8px rgba(25,55,39,.04)}
+  .header-text h1{color:var(--green-deep);font-size:17px;letter-spacing:-.035em}
+  .header-text span{color:var(--ink-soft);font-family:var(--font);letter-spacing:.06em}
+  .install-btn,.lock-btn{color:var(--green-deep)}
+  .search-box,.date-btn{background:#f7f9f7;border-color:var(--glass-border);color:var(--green-deep)}
+  .search-box input{color:var(--ink)}.search-box input::placeholder{color:var(--ink-soft)}
+  .tabs{gap:6px;padding-top:4px}
+  .tab{border-radius:9px 9px 0 0;color:var(--ink-soft);font-weight:600}
+  .tab.active{color:var(--green-deep);border-bottom-color:var(--stamp-red)}
+  main{max-width:960px;padding:24px}
+  .day-label{color:var(--ink-soft);font-family:var(--font);font-weight:700;letter-spacing:.04em}
+  .day-label::after{background:var(--glass-border)}
+  .card,.group-card,.tool-card{background:#fff;border:1px solid var(--glass-border);backdrop-filter:none;border-radius:15px;box-shadow:var(--shadow);padding:14px}
+  .card:active,.group-card:active{transform:translateY(-1px)}
+  .thumb,.group-avatar,.tool-icon{border-color:var(--glass-border);background:var(--green-soft);color:var(--green-deep)}
+  .group-avatar{font-family:var(--display)}
+  .status-badge{border-radius:7px;letter-spacing:.02em}
+  .status-badge.pending{color:#89651f;border-color:#bd9146;background:#f5eedf}
+  .status-badge.printed{color:var(--green-deep);border-color:var(--green-mid);background:var(--green-soft)}
+  .icon-btn{background:var(--green-soft);color:var(--green-deep);border:1px solid var(--glass-border)}
+  .icon-btn.wa{color:var(--green-deep);background:var(--green-soft)}
+  .icon-btn.del{color:#ad4b43;background:#f8eae8}
+  .grid-icon{background:#fff;border-color:var(--glass-border);backdrop-filter:none;box-shadow:0 3px 10px rgba(25,55,39,.06)}
+  .grid-name{color:var(--ink)}.grid-sub{color:var(--ink-soft)}
+  .empty-state{color:var(--ink-soft)}.empty-state .stamp-logo{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border)}
+  .tool-pick-btn{background:var(--green-deep);border-radius:10px}
+  .fab{background:var(--green-deep);border:0;box-shadow:0 8px 20px rgba(23,75,56,.24)}
+  .modal-overlay{background:rgba(14,34,23,.48);backdrop-filter:blur(3px)}
+  .modal-sheet{background:#fff;border-color:var(--glass-border);backdrop-filter:blur(16px) saturate(120%);border-radius:22px 22px 0 0;box-shadow:0 -10px 38px rgba(18,43,27,.16)}
+  .modal-sheet h2{font-family:var(--display)}
+  .field-label{font-family:var(--font);letter-spacing:.015em;text-transform:none}
+  .field input,.field select{background:#f8faf8;border-color:var(--glass-border);border-radius:10px}
+  .field input:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px var(--green-soft)}
+  .filedrop{background:#f8faf8;border-color:#b5c9ba;border-radius:13px}
+  .filedrop.has-file{background:var(--green-soft);border-color:var(--green-mid)}
+  .filedrop.drag-over{background:var(--green-soft);border-color:var(--green-mid);transform:none}
+  .filedrop-icon,.file-chip .chip-thumb{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border)}
+  .filedrop-browse,.view-actions button{background:var(--green-soft);color:var(--green-deep);border-color:var(--glass-border);border-radius:10px}
+  .filedrop.has-file .filedrop-browse{background:var(--green-deep);color:#fff}
+  .progress-bar{background:#e5ebe6}.progress-fill{background:var(--green-mid)}
+  .toast{background:var(--ink);border-color:var(--glass-border);border-radius:12px}
+  .drag-drop-overlay{background:rgba(23,75,56,.25);border-color:var(--green-mid);border-radius:20px}
+  .select-check.checked{background:var(--green-mid);border-color:var(--green-mid)}
+  @media(max-width:639px){main{padding:16px}.grid-wrap{gap:10px 8px}.modal-sheet{max-height:90vh}}
 </style>
 </head>
 <body>
@@ -441,7 +505,7 @@
   <div class="lock-panel">
     <div class="stamp-logo">HH</div>
     <div class="lock-title">
-      <h1>H-H Book Photo State &amp; Book Center</h1>
+      <h1>HH Book Center</h1>
       <span id="lockSubtitle">ENTER YOUR PIN</span>
     </div>
     <div class="pin-dots" id="pinDots">
@@ -463,8 +527,8 @@
     <div class="header-top">
       <div class="stamp-logo">HH</div>
       <div class="header-text">
-        <h1>H-H Book Photo State</h1>
-        <span>&amp; BOOK CENTER · CLOUD</span>
+        <h1>HH Book Center</h1>
+        <span>CLOUD LIBRARY</span>
       </div>
       <button class="install-btn" id="toolsBtn" title="PDF/Photo Tools">🧰</button>
       <button class="install-btn" id="installBtn" title="Install App" style="display:none;">⬇️</button>
