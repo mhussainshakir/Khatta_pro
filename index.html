@@ -342,8 +342,25 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
 .tile small{font-size:12px;line-height:1.5}
 .newband{margin-top:25px;padding:0 0 3px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
 .newband .sec-title{margin-top:23px}
-.newband .tile .ic{background:var(--brass-soft);color:#806126}
-.badge-new{background:var(--brass-soft);color:#74571d;border-radius:7px}
+  .newband .tile .ic{background:var(--brass-soft);color:#806126}
+  .home-wrap{max-width:1240px}
+  .home-insights{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.9fr);gap:14px;margin:20px 0 8px}
+  .home-panel{min-width:0;padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:0 2px 5px rgba(25,55,39,.035)}
+  .home-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .home-panel-head h2{font-size:16px;letter-spacing:-.02em}
+  .home-panel-head small{color:var(--muted);font-size:11.5px}
+  .follow-list{display:flex;flex-direction:column;gap:7px}
+  .follow-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:11px;background:var(--field);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+  .follow-row:hover{border-color:var(--line);background:var(--green-soft)}
+  .follow-row .av{width:34px;height:34px;font-size:13px}
+  .follow-row .follow-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .follow-row .follow-balance{color:var(--red);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .follow-empty{padding:12px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:700}
+  .home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .home-shortcut{display:flex;align-items:center;gap:9px;min-height:48px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--field);color:var(--ink);font-size:12px;font-weight:700;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+  .home-shortcut:hover{border-color:var(--green-2);background:var(--green-soft)}
+  .home-shortcut span{font-size:18px}
+  .badge-new{background:var(--brass-soft);color:#74571d;border-radius:7px}
 .bottomnav{z-index:100;gap:6px;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(25,55,39,.05)}
 .bottomnav button{min-height:56px;padding:8px 6px;color:var(--muted);font-size:11px;transition:color .15s,background .15s}
 .bottomnav button span{font-size:18px}
@@ -393,6 +410,8 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   .scroll{padding:28px}
 }
 @media(max-width:899px){
+  .home-insights{grid-template-columns:1fr;gap:10px;margin-top:15px}
+  .home-panel{padding:14px}
   .scroll{padding:16px}
   .main{padding:15px}
   .appbar{padding-inline:14px}
@@ -542,7 +561,7 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
 
   <!-- HOME -->
   <section class="view" id="v-home">
-    <div class="scroll"><div class="wrap">
+    <div class="scroll"><div class="wrap home-wrap">
       <div class="hero">
         <div class="hero-top">
           <div><h1>HASSAN HUSSAIN BOOK CENTER</h1><small>Customer Ledger · Pro Edition <span class="sync" id="syncStatus">● Loading...</span></small></div>
@@ -560,6 +579,22 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
         </div>
       </div>
       <div class="notice" id="backupNotice" hidden><span id="backupNoticeTxt"></span><button class="btn brass sm" onclick="showView('backup')">Back up now</button></div>
+
+      <section class="home-insights" aria-label="Business overview and shortcuts">
+        <div class="home-panel">
+          <div class="home-panel-head"><h2>Follow up</h2><small id="homeFollowupCount">Customers with a balance</small></div>
+          <div class="follow-list" id="homeFollowup" aria-live="polite"></div>
+        </div>
+        <div class="home-panel">
+          <div class="home-panel-head"><h2>Quick actions</h2><small>Common tasks</small></div>
+          <div class="home-shortcuts">
+            <button class="home-shortcut" onclick="openProfile(null)"><span aria-hidden="true">＋</span>Add customer</button>
+            <button class="home-shortcut" onclick="showView('khatta')"><span aria-hidden="true">📒</span>Open ledger</button>
+            <button class="home-shortcut" onclick="showView('bill')"><span aria-hidden="true">🧾</span>Create bill</button>
+            <button class="home-shortcut" onclick="showView('cashbook')"><span aria-hidden="true">▤</span>Cash book</button>
+          </div>
+        </div>
+      </section>
 
       <h2 class="sec-title">Main Sections</h2>
       <div class="tiles">
@@ -1464,6 +1499,11 @@ function renderHome() {
   const act = transactions.filter(t => !t.cleared), a = sumT(act), today = localRaw();
   $('hBal').textContent = money(a.b); $('hU').textContent = money(a.u); $('hP').textContent = money(a.p); $('hC').textContent = customers.length;
   $('hToday').textContent = money(sumT(transactions.filter(t => t.type === 'Payment' && rawOf(t) === today)).p);
+  const balances = balMap(false);
+  const followups = customers.map(c => ({ customer: c, balance: balances[c.id] || 0 })).filter(x => x.balance > 0).sort((x, y) => y.balance - x.balance).slice(0, 4);
+  $('homeFollowupCount').textContent = followups.length ? followups.length + ' highest balances' : 'Customers with a balance';
+  $('homeFollowup').innerHTML = followups.length ? followups.map(({ customer: c, balance }) => '<button class="follow-row" type="button" data-home-customer="' + esc(c.id) + '" aria-label="Open ledger for ' + esc(c.name) + ', balance ' + esc(money(balance)) + '">' + avatar(c) + '<span class="follow-name">' + esc(c.name || 'Unnamed customer') + '</span><span class="follow-balance num">' + money(balance) + '</span></button>').join('') : '<div class="follow-empty">' + (customers.length ? 'All clear — no customers have an outstanding balance.' : 'Add a customer to start using your ledger.') + '</div>';
+  $('homeFollowup').onclick = e => { const row = e.target.closest('[data-home-customer]'); if (!row) return; const c = custById(row.dataset.homeCustomer); if (c) { showView('khatta'); selectCustomer(c.id); } };
   let last = null; try { last = localStorage.getItem('hh_last_backup'); } catch (e) {}
   const days = last ? daysBetween(last, today) : null;
   const show = (loaded && (customers.length || transactions.length)) && (days === null || days >= 7);
