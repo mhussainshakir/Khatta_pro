@@ -465,6 +465,24 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
 .ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 @media (max-width:760px){.ins-grid{grid-template-columns:1fr}}
 .ins-grid h3,.tool-h{font-size:15px;margin-bottom:6px}
+
+/* ===== Photostate counter + Rate list ===== */
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:12px}
+.cp-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.cp-card.has{border-color:var(--green-2)}
+.cp-top{display:flex;gap:8px;align-items:center}
+.cp-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--green-soft);font-size:18px;flex:none}
+.cp-top b{display:block;font-size:13.5px}.cp-top small{color:var(--muted);font-size:11.5px}
+.cp-cnt{font-family:var(--display);font-size:34px;font-weight:800;line-height:1;text-align:center;margin-top:2px}
+.cp-amt{text-align:center;color:var(--muted);font-size:12px;font-weight:700}
+.cp-btns{display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:6px}
+.cp-btns button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-weight:800;font-size:14px;cursor:pointer}
+.cp-btns button.big{background:var(--green);color:#fff;border-color:var(--green);font-size:17px}.cp-btns button.m{color:var(--red)}
+.cp-btns button:active{transform:scale(.94)}
+.cp-set{display:grid;grid-template-columns:44px 1fr 62px 62px 36px;gap:6px;margin-bottom:6px;align-items:center}
+.cp-set .field{min-height:38px;padding:6px 8px}.cp-set .ico{text-align:center;padding:6px 2px}
+.cp-sethead{display:grid;grid-template-columns:44px 1fr 62px 62px 36px;gap:6px;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.rt-chg{display:block;font-size:11.5px;font-weight:700}
 </style>
 </head>
 <body>
@@ -630,6 +648,77 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   </div>
 </div>
 
+<div class="modal" id="cpSetModal">
+  <div class="sheet">
+    <h3>⚙ Photostate rates</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Rate = customer se kitna lena hai. Cost = ek piece par aap ka kharch (kagaz + toner), isi se munafa nikalta hai.</p>
+    <div class="cp-sethead"><span></span><span>Service</span><span>Rate</span><span>Cost</span><span></span></div>
+    <div id="cpSetBody"></div>
+    <button class="btn ghost sm" onclick="cpSetAdd()">＋ Add service</button>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCopySet()">Save</button><button class="btn ghost" onclick="closeModal('cpSetModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cpCustomModal">
+  <div class="sheet">
+    <h3>✍ Custom entry</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Bulk kaam ya khas rate ke liye: quantity aur apna rate likhein.</p>
+    <div class="fld"><label class="lbl">Service</label><select id="cpcSvc" class="field" onchange="cpcFill()"></select></div>
+    <div class="row"><div class="fld"><label class="lbl">Quantity</label><input type="number" id="cpcQty" class="field" inputmode="numeric"></div><div class="fld"><label class="lbl">Rate per piece (Rs.)</label><input type="number" id="cpcPrice" class="field" inputmode="decimal"></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCopyCustom()">Add</button><button class="btn ghost" onclick="closeModal('cpCustomModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="rtItemModal">
+  <div class="sheet">
+    <h3 id="rtItemTitle">Rate list item</h3>
+    <div class="fld"><label class="lbl">Item name</label><input id="rtName" class="field" placeholder="e.g. A4 Paper Rim"></div>
+    <div class="row">
+      <div class="fld"><label class="lbl">Category</label><input id="rtCatIn" class="field" list="rtCatList" placeholder="Stationery"><datalist id="rtCatList"></datalist></div>
+      <div class="fld"><label class="lbl">Unit</label><input id="rtUnit" class="field" list="rtUnitList" placeholder="per piece"><datalist id="rtUnitList"></datalist></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label class="lbl">Price (Rs.)</label><input type="number" id="rtPrice" class="field" inputmode="decimal"></div>
+      <div class="fld"><label class="lbl">Note (optional)</label><input id="rtNote" class="field" placeholder="e.g. 500 sheets"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveRateItem(false)">Save</button><button class="btn ghost" id="rtAgain" onclick="saveRateItem(true)">Save &amp; new</button><button class="btn ghost" onclick="closeModal('rtItemModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="rtBulkModal">
+  <div class="sheet">
+    <h3>⚖ Change many prices</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Rate badhne ya kam hone par poori category ke rate ek saath badlein. Purana rate "was" ke taur par yaad rehta hai.</p>
+    <div class="fld"><label class="lbl">Which items</label><select id="rbCat" class="field" onchange="rtBulkPreview()"></select></div>
+    <div class="row">
+      <div class="fld"><label class="lbl">Change by</label><select id="rbMode" class="field" onchange="rtBulkPreview()"><option value="pct">Percent (%)</option><option value="amt">Rupees (Rs.)</option></select></div>
+      <div class="fld"><label class="lbl">Value (− to decrease)</label><input type="number" id="rbVal" class="field" inputmode="decimal" placeholder="e.g. 10" oninput="rtBulkPreview()"></div>
+    </div>
+    <div class="fld"><label class="lbl">Round to nearest</label><select id="rbRound" class="field" onchange="rtBulkPreview()"><option value="0">No rounding</option><option value="1" selected>Rs. 1</option><option value="5">Rs. 5</option><option value="10">Rs. 10</option></select></div>
+    <div class="cc-res" id="rbPrev" style="text-align:left;font-weight:600"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="applyRateBulk()">Apply</button><button class="btn ghost" onclick="closeModal('rtBulkModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="rtMetaModal">
+  <div class="sheet">
+    <h3>Rate list details</h3>
+    <div class="fld"><label class="lbl">Title</label><input id="rtMetaTitle" class="field" placeholder="Rate List"></div>
+    <div class="fld"><label class="lbl">Footer note (shown to customers)</label><textarea id="rtMetaNote" class="field" rows="3" placeholder="e.g. Bulk orders par special rate. Rates change ho sakte hain."></textarea></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveRateMeta()">Save</button><button class="btn ghost" onclick="closeModal('rtMetaModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="rtLinkModal">
+  <div class="sheet">
+    <h3>🔗 Customer rate list link</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Customer is link par aap ki rate list dekh sakta hai (search ke saath). Rate badlein to naya link bhejein. Is link mein rate list ka aaj ka nuskha hai.</p>
+    <div class="fld"><label class="lbl" id="rlInfo">Link</label><textarea id="rlUrl" class="field" rows="4" readonly onclick="this.select()" style="font-size:12px"></textarea></div>
+    <div class="row"><button class="btn wa" onclick="rateLinkWa()">💬 Send on WhatsApp</button><button class="btn" onclick="rateLinkCopy()">📋 Copy link</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="rlShare" onclick="rateLinkShare()">📤 Share...</button><button class="btn ghost" onclick="rateLinkOpen()">👁 Preview</button><button class="btn ghost" onclick="closeModal('rtLinkModal')">Close</button></div>
+  </div>
+</div>
+
 <div class="modal" id="expModal">
   <div class="sheet">
     <h3>Daily Cash Book entry</h3>
@@ -679,6 +768,8 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
             <button class="home-shortcut" onclick="showView('cbook')"><span aria-hidden="true">💰</span>Cash book</button>
             <button class="home-shortcut" onclick="openCbk(null,'in')"><span aria-hidden="true">＋</span>Cash in / out</button>
             <button class="home-shortcut" onclick="showView('tools')"><span aria-hidden="true">🧰</span>Smart tools</button>
+            <button class="home-shortcut" onclick="showView('copy')"><span aria-hidden="true">🖨️</span>Copy counter</button>
+            <button class="home-shortcut" onclick="showView('rates')"><span aria-hidden="true">🏷️</span>Rate list</button>
           </div>
         </div>
       </section>
@@ -701,6 +792,8 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
           <button class="tile" onclick="showView('wasooli')"><div class="ic">💸</div><b>Collections List</b><small>Who owes you money, WhatsApp reminders</small></button>
           <button class="tile" onclick="showView('cbook')"><div class="ic">💰</div><b>Cash Book</b><small>Separate cash in / out, time, balance, cash count</small></button>
           <button class="tile" onclick="showView('tools')"><div class="ic">🧰</div><b>Smart Tools</b><small>Day report, insights, search, calculator</small></button>
+          <button class="tile" onclick="showView('copy')"><div class="ic">🖨️</div><b>Photostate Counter</b><small>Tap to count copies, daily income and profit</small></button>
+          <button class="tile" onclick="showView('rates')"><div class="ic">🏷️</div><b>Rate List</b><small>Price catalogue, bulk change, customer link</small></button>
           <button class="tile" onclick="showView('cashbook')"><div class="ic">🧾</div><b>Old Daily Cash Book</b><small>Earlier version, kept as it was</small></button>
           <button class="tile" onclick="showView('aging')"><div class="ic">⏳</div><b>Aging Report</b><small>How old each outstanding balance is</small></button>
           <button class="tile" onclick="showView('trash')"><div class="ic">♻️</div><b>Recycle Bin</b><small>Restore deleted entries</small></button>
@@ -1042,6 +1135,34 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
     </div></div>
   </section>
 
+  <section class="view" id="v-copy">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🖨️ Photostate Counter</h1><button class="btn" onclick="openCopySet()">⚙ Rates</button></header>
+    <div class="scroll"><div class="wrap">
+      <div class="row" style="align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Date</label><input type="date" id="cpDate" class="field" onchange="renderCopy()"></div><div class="chips" style="flex:2"><button class="chip" onclick="cpShift(-1)">← Previous</button><button class="chip" onclick="cpToday()">Today</button><button class="chip" onclick="cpShift(1)">Next →</button></div></div>
+      <div id="cpTop"></div>
+      <div class="cp-grid" id="cpGrid"></div>
+      <div class="chips" style="margin:12px 0"><button class="chip" onclick="copyUndoLast()">↩ Undo last</button><button class="chip" onclick="openCopyCustom()">✍ Custom entry</button><button class="chip" onclick="copyToCash()">💰 Send to Cash Book</button><button class="chip" onclick="copyShare()">📤 Share day</button></div>
+      <div id="cpHist"></div>
+    </div></div>
+  </section>
+
+  <section class="view" id="v-rates">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🏷️ Rate List</h1><button class="btn" onclick="openRateItem()">+ Item</button></header>
+    <div class="scroll"><div class="wrap">
+      <div id="rtTop"></div>
+      <div class="chips" style="margin:12px 0">
+        <button class="chip" onclick="openRateBulk()">⚖ Change many prices</button>
+        <button class="chip" onclick="rtImportCopy()">📥 Import photostate rates</button>
+        <button class="chip" onclick="rtShareText()">📤 Share on WhatsApp</button>
+        <button class="chip" onclick="openRateLink()">🔗 Customer link</button>
+        <button class="chip" onclick="openRateMeta()">✏️ Title &amp; note</button>
+      </div>
+      <input class="field" id="rtSearch" placeholder="🔍 Search item..." oninput="renderRates()">
+      <div class="chips" id="rtCats" style="margin:10px 0"></div>
+      <div id="rtList"></div>
+    </div></div>
+  </section>
+
   <section class="view" id="v-aging">
     <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>⏳ Aging Report</h1></header>
     <div class="scroll"><div class="wrap">
@@ -1198,7 +1319,7 @@ if (FB) { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
 
 // ---------- state ----------
 let customers = [], transactions = [], items = [], customCategories = [];
-let extra = { cash: { opening: 0, entries: [] }, expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
+let extra = { copy: { services: [], days: {}, cashSent: {} }, rates: { title: 'Rate List', note: '', items: [] }, cash: { opening: 0, entries: [] }, expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
 let loaded = false, extraLoaded = false, currentView = 'home';
 let activeCustId = null, recordActiveCustId = null, archCustId = null, sid = 'main';
 let entryMode = 'Udhaar', custSort = 'name', custDue = false, txFilter = 'all', busy = false;
@@ -1462,7 +1583,7 @@ async function changePin() {
 function setAutoLock(v) { try { localStorage.setItem('hh_autolock', v); } catch (e) {} toast(v === '0' ? 'Auto-lock off' : 'Auto-lock ' + v + ' minutes'); }
 
 // ---------- navigation ----------
-const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home', inbox: 'home', cbook: 'features', tools: 'features' };
+const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home', inbox: 'home', cbook: 'features', tools: 'features', copy: 'features', rates: 'features' };
 function showView(v, replace) {
   currentView = v;
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
@@ -1488,6 +1609,8 @@ function renderCurrent() {
     case 'cashbook': renderCashbook(); break;
     case 'cbook': renderCbk(); break;
     case 'tools': renderTools(); break;
+    case 'copy': renderCopy(); break;
+    case 'rates': renderRates(); break;
     case 'bill': renderBillList(); break;
     case 'inbox': renderInboxList(); break;
     case 'aging': renderAging(); break;
@@ -1544,7 +1667,7 @@ let baseData = null, baseExtra = null;     // last copy that the server is known
 let srvData = false;
 const cacheKey = k => k + ':' + (authUser ? authUser.uid : 'x');
 const stateData = () => clean({ customers, transactions, items, customCategories });
-const stateExtra = () => clean({ cash: extra.cash, expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa });
+const stateExtra = () => clean({ copy: extra.copy, rates: extra.rates, cash: extra.cash, expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa });
 const saveCacheData = () => OFF.set(cacheKey('data'), { state: stateData(), base: baseData, dirty: dirtyData });
 const saveCacheExtra = () => OFF.set(cacheKey('extra'), { state: stateExtra(), base: baseExtra, dirty: dirtyExtra });
 
@@ -1556,7 +1679,7 @@ function applyData(d) {
 }
 function applyExtra(d) {
   d = d || {};
-  extra = { cash: d.cash && typeof d.cash === 'object' ? { opening: num(d.cash.opening), entries: toArr(d.cash.entries) } : { opening: 0, entries: [] }, expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
+  extra = { copy: d.copy && typeof d.copy === 'object' ? { services: toArr(d.copy.services), days: d.copy.days && typeof d.copy.days === 'object' ? d.copy.days : {}, cashSent: d.copy.cashSent && typeof d.copy.cashSent === 'object' ? d.copy.cashSent : {} } : { services: [], days: {}, cashSent: {} }, rates: d.rates && typeof d.rates === 'object' ? { title: String(d.rates.title || 'Rate List'), note: String(d.rates.note || ''), items: toArr(d.rates.items) } : { title: 'Rate List', note: '', items: [] }, cash: d.cash && typeof d.cash === 'object' ? { opening: num(d.cash.opening), entries: toArr(d.cash.entries) } : { opening: 0, entries: [] }, expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
   extraLoaded = true; renderCurrent(); renderHome();
 }
 
@@ -1584,6 +1707,8 @@ function mergeExtra(base, local, server) {
   Object.keys(local.promises || {}).forEach(k => { if (changed((base.promises || {})[k], local.promises[k])) promises[k] = local.promises[k]; });
   Object.keys(base.promises || {}).forEach(k => { if (!(local.promises || {})[k]) delete promises[k]; });
   return {
+    copy: mergeCopy(base.copy, local.copy, server.copy),
+    rates: { title: changed((base.rates || {}).title, (local.rates || {}).title) ? (local.rates || {}).title : ((server.rates || {}).title || (local.rates || {}).title || 'Rate List'), note: changed((base.rates || {}).note, (local.rates || {}).note) ? (local.rates || {}).note : ((server.rates || {}).note || ''), items: mergeById((base.rates || {}).items, (local.rates || {}).items, (server.rates || {}).items) },
     cash: { entries: mergeById((base.cash || {}).entries, (local.cash || {}).entries, (server.cash || {}).entries), opening: changed((base.cash || {}).opening, (local.cash || {}).opening) ? num((local.cash || {}).opening) : num(server.cash ? server.cash.opening : (local.cash || {}).opening) },
     expenses: mergeById(base.expenses, local.expenses, server.expenses), bills: mergeById(base.bills, local.bills, server.bills), trash: mergeById(base.trash, local.trash, server.trash).slice(0, 500),
     billQr: changed(base.billQr || '', local.billQr || '') ? (local.billQr || '') : (typeof server.billQr === 'string' ? server.billQr : ''),
@@ -1591,6 +1716,16 @@ function mergeExtra(base, local, server) {
   };
 }
 
+// merge photostate counts: per day + service, keep whatever changed on this phone, take the rest from the server
+function mergeCopy(base, local, server) {
+  base = base || {}; local = local || {}; server = server || {};
+  const out = { services: changed(base.services, local.services) ? toArr(local.services) : toArr(server.services), days: JSON.parse(JSON.stringify(server.days || {})), cashSent: Object.assign({}, server.cashSent || {}) };
+  const ld = local.days || {}, bd = base.days || {};
+  Object.keys(ld).forEach(d => Object.keys(ld[d] || {}).forEach(k => { if (changed((bd[d] || {})[k], ld[d][k])) (out.days[d] = out.days[d] || {})[k] = ld[d][k]; }));
+  Object.keys(bd).forEach(d => Object.keys(bd[d] || {}).forEach(k => { if (!(ld[d] || {})[k] && out.days[d]) delete out.days[d][k]; }));
+  Object.keys(local.cashSent || {}).forEach(d => { if (changed((base.cashSent || {})[d], local.cashSent[d])) out.cashSent[d] = local.cashSent[d]; });
+  return out;
+}
 function pushData() {
   dirtyData = true; saveCacheData(); setSync();
   const payload = stateData(), v = ++verData; inflightData++;
@@ -2685,6 +2820,207 @@ function khataLinkCopy() { if (!klCtx) return; const done = () => toast('✅ Lin
 function khataLinkShare() { if (klCtx && navigator.share) navigator.share({ title: 'Khata - ' + klCtx.c.name, text: khataLinkMsg() }).catch(() => {}); }
 function khataLinkOpen() { if (klCtx) window.open(klCtx.url, '_blank'); }
 
+// ---------- 7. Photostate counter ----------
+const COPY_DEFAULTS = [
+  { id: 'bw', name: 'B/W Photocopy', ico: '📄', rate: 3, cost: 1 },
+  { id: 'col', name: 'Color Photocopy', ico: '🎨', rate: 20, cost: 7 },
+  { id: 'pbw', name: 'B/W Print', ico: '🖨️', rate: 5, cost: 1.5 },
+  { id: 'pcol', name: 'Color Print', ico: '🌈', rate: 25, cost: 8 },
+  { id: 'scan', name: 'Scan', ico: '📠', rate: 10, cost: 0 },
+  { id: 'lam', name: 'Lamination', ico: '🧊', rate: 50, cost: 20 },
+  { id: 'bind', name: 'Binding', ico: '📚', rate: 100, cost: 40 }
+];
+let cpTimer = null, cpRows = [];
+const cpUndo = [];
+const round2 = n => Math.round(num(n) * 100) / 100;
+const cpy = () => extra.copy || (extra.copy = { services: [], days: {}, cashSent: {} });
+const copySvcs = () => cpy().services.length ? cpy().services : COPY_DEFAULTS;
+const cpDate = () => $('cpDate').value || localRaw();
+function extraGuard() {
+  if (readOnly) { toast('View-only account: changes are not allowed', 'err'); return false; }
+  if (!extraLoaded) { toast('Data is still loading, please wait', 'err'); return false; }
+  return true;
+}
+// taps are saved together a moment later (one upload for many taps)
+function copySyncSoon() { dirtyExtra = true; clearTimeout(cpTimer); cpTimer = setTimeout(copyFlush, 700); setSync(); }
+function copyFlush() { if (!cpTimer) return; clearTimeout(cpTimer); cpTimer = null; syncExtra(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) copyFlush(); });
+window.addEventListener('pagehide', copyFlush);
+function copyTotals(d) {
+  const day = cpy().days[d] || {}; let q = 0, a = 0, c = 0;
+  Object.keys(day).forEach(k => { q += num(day[k].q); a += num(day[k].a); c += num(day[k].c); });
+  return { q, a: round2(a), c: round2(c), p: round2(a - c), day };
+}
+function copyAdd(sid, n, rate) {
+  if (!extraGuard()) return;
+  const sv = copySvcs().find(x => x.id === sid); if (!sv) return;
+  const d = cpDate(), days = cpy().days, day = days[d] || (days[d] = {}), cur = day[sid] || { q: 0, a: 0, c: 0 };
+  const q = cur.q + n;
+  if (q < 0) { if (!Object.keys(day).length) delete days[d]; return toast('Count is already zero', 'err'); }
+  cpUndo.push({ d, sid, prev: day[sid] ? Object.assign({}, day[sid]) : null }); if (cpUndo.length > 40) cpUndo.shift();
+  if (q === 0) delete day[sid];
+  else day[sid] = { q, a: Math.max(0, round2(cur.a + n * (rate == null ? num(sv.rate) : num(rate)))), c: Math.max(0, round2(cur.c + n * num(sv.cost))) };
+  if (!Object.keys(day).length) delete days[d];
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  copySyncSoon(); renderCopy();
+}
+function copyUndoLast() {
+  if (!extraGuard()) return;
+  const u = cpUndo.pop(); if (!u) return toast('Nothing to undo', 'err');
+  const days = cpy().days, day = days[u.d] || (days[u.d] = {});
+  if (u.prev) day[u.sid] = u.prev; else delete day[u.sid];
+  if (!Object.keys(day).length) delete days[u.d];
+  copySyncSoon(); $('cpDate').value = u.d; renderCopy(); toast('↩ Undone');
+}
+const cpToday = () => { $('cpDate').value = localRaw(); renderCopy(); };
+function cpShift(n) { const dt = new Date(cpDate() + 'T00:00:00'); dt.setDate(dt.getDate() + n); $('cpDate').value = localRaw(dt); renderCopy(); }
+function renderCopy() {
+  if (!$('cpDate').value) $('cpDate').value = localRaw();
+  const d = cpDate(), tt = copyTotals(d), svcs = copySvcs(), c = cpy(), sent = num(c.cashSent[d]);
+  $('cpTop').innerHTML = '<div class="cbk-hero"><div class="top"><div><small>' + dayLabel(d) + '</small><div class="t">Photostate income</div></div><span class="cbk-count">' + tt.q + ' pieces</span></div><div class="cbk-bal num">' + money(tt.a) + '</div><div class="cbk-eq"><div><small>Cost (estimate)</small><b class="num">' + money(tt.c) + '</b></div><div><small>Profit</small><b class="num">' + money(tt.p) + '</b></div><div><small>Sent to Cash Book</small><b class="num">' + money(sent) + '</b></div></div></div>';
+  $('cpGrid').innerHTML = svcs.map(sv => {
+    const x = tt.day[sv.id] || { q: 0, a: 0 }, id = esc(sv.id);
+    return '<div class="cp-card' + (x.q ? ' has' : '') + '"><div class="cp-top"><span class="cp-ico">' + esc(sv.ico || '🖨️') + '</span><div><b>' + esc(sv.name) + '</b><small>' + money(sv.rate) + ' each</small></div></div><div class="cp-cnt num">' + x.q + '</div><div class="cp-amt num">' + money(x.a) + '</div>' +
+      '<div class="cp-btns"><button class="m" data-cp="' + id + '" data-n="-1">−1</button><button class="big" data-cp="' + id + '" data-n="1">+1</button><button data-cp="' + id + '" data-n="5">+5</button><button data-cp="' + id + '" data-n="10">+10</button></div></div>';
+  }).join('');
+  // history + month summary
+  const mk = d.slice(0, 7); let mq = 0, ma = 0, mc = 0, md = 0;
+  Object.keys(c.days).forEach(k => { if (k.slice(0, 7) !== mk) return; const t = copyTotals(k); mq += t.q; ma += t.a; mc += t.c; md++; });
+  const kp = (l, v, cls) => '<div class="kpi"><small>' + l + '</small><b class="num ' + (cls || '') + '">' + v + '</b></div>';
+  const rows = Object.keys(c.days).sort().reverse().slice(0, 30).map(k => { const t = copyTotals(k); return '<div class="tx" style="cursor:pointer" data-day="' + k + '"><div class="mid"><b>' + dayLabel(k) + '</b><small>' + t.q + ' pieces</small></div><div class="amt num">' + money(t.a) + '<small>Profit ' + money(t.p) + '</small></div></div>'; }).join('');
+  $('cpHist').innerHTML = '<div class="kpis">' + kp('This month income', money(ma), 'okc') + kp('This month profit', money(round2(ma - mc))) + kp('Pieces', mq) + kp('Average / day', md ? money(ma / md) : money(0)) + '</div>' +
+    '<div class="card" style="padding:4px 14px"><h3 style="font-size:15px;padding:10px 0 2px">Recent days</h3>' + (rows || '<div class="empty"><b>No counts yet</b>Upar kisi service ka +1 dabayein.</div>') + '</div>';
+}
+$('cpGrid').addEventListener('click', e => { const b = e.target.closest('button[data-cp]'); if (b) copyAdd(b.dataset.cp, +b.dataset.n); });
+$('cpHist').addEventListener('click', e => { const r = e.target.closest('[data-day]'); if (r) { $('cpDate').value = r.dataset.day; renderCopy(); window.scrollTo(0, 0); } });
+function openCopySet() { cpRows = copySvcs().map(x => Object.assign({}, x)); cpSetDraw(); openModal('cpSetModal'); }
+function cpSetDraw() {
+  $('cpSetBody').innerHTML = cpRows.map((r, i) => '<div class="cp-set"><input class="field ico" maxlength="4" value="' + esc(r.ico || '') + '" data-i="' + i + '" data-f="ico"><input class="field" value="' + esc(r.name) + '" data-i="' + i + '" data-f="name" placeholder="Service name"><input class="field" type="number" inputmode="decimal" value="' + esc(r.rate) + '" data-i="' + i + '" data-f="rate"><input class="field" type="number" inputmode="decimal" value="' + esc(r.cost) + '" data-i="' + i + '" data-f="cost"><button class="btn ghost sm" data-del="' + i + '" aria-label="Remove">🗑</button></div>').join('');
+}
+$('cpSetBody').addEventListener('input', e => { const t = e.target; if (t.dataset.f) cpRows[+t.dataset.i][t.dataset.f] = (t.dataset.f === 'rate' || t.dataset.f === 'cost') ? num(t.value) : t.value; });
+$('cpSetBody').addEventListener('click', e => { const b = e.target.closest('button[data-del]'); if (b) { cpRows.splice(+b.dataset.del, 1); cpSetDraw(); } });
+function cpSetAdd() { cpRows.push({ id: 's' + newId(), name: '', ico: '🖨️', rate: 0, cost: 0 }); cpSetDraw(); }
+function saveCopySet() {
+  const rows = cpRows.filter(r => String(r.name).trim()).map(r => ({ id: r.id, name: String(r.name).trim(), ico: r.ico || '🖨️', rate: num(r.rate), cost: num(r.cost) }));
+  if (!rows.length) return toast('Add at least one service', 'err'); if (!extraGuard()) return;
+  cpy().services = rows; if (syncExtra()) { closeModal('cpSetModal'); renderCopy(); toast('✅ Rates saved'); }
+}
+function openCopyCustom() { $('cpcSvc').innerHTML = copySvcs().map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join(''); $('cpcQty').value = 1; cpcFill(); openModal('cpCustomModal'); }
+function cpcFill() { const x = copySvcs().find(v => v.id === $('cpcSvc').value); $('cpcPrice').value = x ? x.rate : 0; }
+function saveCopyCustom() { const q = Math.round(num($('cpcQty').value)); if (!(q > 0)) return toast('Enter quantity', 'err'); copyAdd($('cpcSvc').value, q, num($('cpcPrice').value)); closeModal('cpCustomModal'); }
+function copyToCash() {
+  if (!extraGuard()) return; copyFlush();
+  const d = cpDate(), tt = copyTotals(d), sent = num(cpy().cashSent[d]), diff = round2(tt.a - sent);
+  if (diff <= 0) return toast(tt.a ? 'Already sent to Cash Book' : 'No income to send', 'err');
+  showConfirm('Send to Cash Book', money(diff) + ' photostate income (' + fmtDate(d) + ') will be added to the Cash Book as Cash In.', () => {
+    cbk().entries.push({ id: newId(), ts: Date.now(), kind: 'in', amount: diff, cat: 'Sale', mode: 'Cash', party: 'Photostate', note: 'Photostate income ' + fmtDate(d) + (sent ? ' (additional)' : ''), date: d, time: nowTime() });
+    cpy().cashSent[d] = tt.a;
+    if (syncExtra()) { toast('✅ Added to Cash Book'); renderCopy(); }
+  }, 'Yes, add');
+}
+function copyShare() {
+  const d = cpDate(), tt = copyTotals(d), svcs = copySvcs();
+  const lines = svcs.filter(x => tt.day[x.id]).map(x => '• ' + x.name + ': ' + tt.day[x.id].q + ' = ' + money(tt.day[x.id].a)).join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent('*HASSAN HUSSAIN BOOK CENTER*\n*Photostate report — ' + fmtDate(d) + '*\n------------------------------\n' + (lines || 'No work counted') + '\n------------------------------\nPieces: ' + tt.q + '\n*Income: ' + money(tt.a) + '*\nEstimated profit: ' + money(tt.p)), '_blank');
+}
+
+// ---------- 8. Rate list / price catalogue ----------
+const RATE_CATS = ['Photostate & Printing', 'Stationery', 'Books & Copies', 'Other'];
+const RATE_UNITS = ['per piece', 'per page', 'per dozen', 'per pack', 'per set', 'per kg', 'per meter'];
+let rtCat = 'all', rtEditId = null, rtLinkUrl = '';
+const rt = () => extra.rates || (extra.rates = { title: 'Rate List', note: '', items: [] });
+$('rtUnitList').innerHTML = RATE_UNITS.map(u => '<option value="' + u + '">').join('');
+function rtGroups(q, cat) {
+  const g = {};
+  rt().items.forEach(it => { const c = it.cat || 'Other'; if (cat && cat !== 'all' && c !== cat) return; if (q && ![it.name, it.unit, it.note, c].join(' ').toLowerCase().includes(q)) return; (g[c] = g[c] || []).push(it); });
+  return Object.keys(g).sort((a, b) => { const ia = RATE_CATS.indexOf(a), ib = RATE_CATS.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); }).map(k => [k, g[k].sort((a, b) => String(a.name).localeCompare(String(b.name)))]);
+}
+function renderRates() {
+  const r = rt(), all = rtGroups('', 'all');
+  if (rtCat !== 'all' && !all.some(g => g[0] === rtCat)) rtCat = 'all';
+  const recent = r.items.filter(i => i.changed && daysBetween(i.changed, localRaw()) <= 7).length;
+  $('rtTop').innerHTML = '<div class="kpis"><div class="kpi"><small>' + esc(r.title) + '</small><b class="num">' + r.items.length + ' items</b></div><div class="kpi"><small>Categories</small><b class="num">' + all.length + '</b></div><div class="kpi"><small>Changed in last 7 days</small><b class="num">' + recent + '</b></div></div>';
+  $('rtCats').innerHTML = all.length ? '<button class="chip' + (rtCat === 'all' ? ' on' : '') + '" data-c="all">All</button>' + all.map(g => '<button class="chip' + (rtCat === g[0] ? ' on' : '') + '" data-c="' + esc(g[0]) + '">' + esc(g[0]) + ' (' + g[1].length + ')</button>').join('') : '';
+  const q = $('rtSearch').value.trim().toLowerCase(), groups = rtGroups(q, rtCat);
+  const row = it => { const ch = it.prev != null && num(it.prev) !== num(it.price) && it.changed ? '<span class="rt-chg" style="color:' + (num(it.price) > num(it.prev) ? 'var(--red)' : 'var(--ok)') + '">' + (num(it.price) > num(it.prev) ? '▲ was ' : '▼ was ') + money(it.prev) + ' · ' + fmtDate(it.changed) + '</span>' : '';
+    return '<div class="tx"><div class="mid"><b>' + esc(it.name) + '</b><small>' + esc([it.unit, it.note].filter(Boolean).join(' · ')) + '</small>' + ch + '</div><div class="amt num">' + money(it.price) + '</div><div class="acts"><button class="btn ghost sm" data-redit="' + esc(String(it.id)) + '" aria-label="Edit">✏️</button><button class="btn ghost sm" data-rdel="' + esc(String(it.id)) + '" aria-label="Delete">🗑</button></div></div>'; };
+  $('rtList').innerHTML = groups.map(g => '<div class="card" style="padding:4px 14px;margin-bottom:12px"><h3 style="font-size:15px;padding:10px 0 2px">' + esc(g[0]) + '</h3>' + g[1].map(row).join('') + '</div>').join('') ||
+    '<div class="card"><div class="empty"><b>' + (r.items.length ? 'No item found' : 'Rate list is empty') + '</b>' + (r.items.length ? 'Try another search.' : 'Pehla item daalein, ya photostate counter ke rate import karein.') + '<br><br><button class="btn" onclick="openRateItem()">＋ Add first item</button> <button class="btn ghost" onclick="rtImportCopy()">📥 Import photostate rates</button></div></div>';
+}
+$('rtCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { rtCat = b.dataset.c; renderRates(); } });
+$('rtList').addEventListener('click', e => {
+  const ed = e.target.closest('button[data-redit]'); if (ed) return openRateItem(ed.dataset.redit);
+  const b = e.target.closest('button[data-rdel]'); if (!b) return;
+  const it = rt().items.find(v => String(v.id) === b.dataset.rdel); if (!it) return;
+  showConfirm('Delete item', it.name + ' will be removed from the rate list.', () => { if (!extraGuard()) return; const xid = it.id; rt().items = rt().items.filter(v => v.id !== xid); if (syncExtra()) { renderRates(); toast('Item deleted'); } }, 'Yes, delete');
+});
+function openRateItem(id) {
+  const it = id ? rt().items.find(v => String(v.id) === String(id)) : null; rtEditId = it ? it.id : null;
+  $('rtCatList').innerHTML = Array.from(new Set(RATE_CATS.concat(rt().items.map(i => i.cat).filter(Boolean)))).map(c => '<option value="' + esc(c) + '">').join('');
+  $('rtItemTitle').textContent = it ? 'Edit item' : 'New rate list item'; $('rtAgain').hidden = !!it;
+  $('rtName').value = it ? it.name : ''; $('rtCatIn').value = it ? (it.cat || '') : (rtCat !== 'all' ? rtCat : ''); $('rtUnit').value = it ? (it.unit || '') : '';
+  $('rtPrice').value = it ? it.price : ''; $('rtNote').value = it ? (it.note || '') : '';
+  openModal('rtItemModal'); setTimeout(() => $('rtName').focus(), 50);
+}
+function saveRateItem(again) {
+  const name = $('rtName').value.trim(), pv = $('rtPrice').value;
+  if (!name) return toast('Enter item name', 'err'); if (pv === '' || num(pv) < 0) return toast('Enter the price', 'err');
+  if (!extraGuard()) return;
+  const price = num(pv), rec = { name, cat: $('rtCatIn').value.trim() || 'Other', unit: $('rtUnit').value.trim(), price, note: $('rtNote').value.trim() }, editing = rtEditId;
+  if (editing) {
+    const i = rt().items.findIndex(v => v.id === editing); if (i < 0) return; const old = rt().items[i];
+    rec.id = editing; rec.prev = old.prev; rec.changed = old.changed; if (num(old.price) !== price) { rec.prev = num(old.price); rec.changed = localRaw(); }
+    rt().items[i] = rec;
+  } else { rec.id = newId(); rt().items.push(rec); }
+  if (!syncExtra()) return;
+  toast(editing ? '✅ Item updated' : '✅ Item added'); renderRates();
+  if (again && !editing) { $('rtName').value = ''; $('rtPrice').value = ''; $('rtNote').value = ''; $('rtName').focus(); } else { closeModal('rtItemModal'); rtEditId = null; }
+}
+function openRateBulk() {
+  $('rbCat').innerHTML = '<option value="all">All items</option>' + rtGroups('', 'all').map(g => '<option>' + esc(g[0]) + '</option>').join('');
+  $('rbVal').value = ''; $('rbMode').value = 'pct'; $('rbRound').value = '1'; rtBulkPreview(); openModal('rtBulkModal');
+}
+function rtBulkCalc() {
+  const cat = $('rbCat').value, mode = $('rbMode').value, v = num($('rbVal').value), step = num($('rbRound').value);
+  return rt().items.filter(it => cat === 'all' || (it.cat || 'Other') === cat).map(it => { let p = mode === 'pct' ? num(it.price) * (1 + v / 100) : num(it.price) + v; p = step ? Math.round(p / step) * step : round2(p); return [it, Math.max(0, p)]; });
+}
+function rtBulkPreview() {
+  if ($('rbVal').value === '') { $('rbPrev').textContent = 'Enter a value to see a preview.'; return; }
+  const r = rtBulkCalc(), ch = r.filter(x => x[1] !== num(x[0].price));
+  $('rbPrev').innerHTML = '<b>' + ch.length + '</b> of ' + r.length + ' prices will change.' + (ch[0] ? '<br>e.g. ' + esc(ch[0][0].name) + ': ' + money(ch[0][0].price) + ' → <b>' + money(ch[0][1]) + '</b>' : '');
+}
+function applyRateBulk() {
+  const r = rtBulkCalc().filter(x => x[1] !== num(x[0].price)); if (!r.length) return toast('No price would change', 'err'); if (!extraGuard()) return;
+  showConfirm('Change prices', r.length + ' prices will be changed. The old price stays visible as "was".', () => {
+    r.forEach(x => { x[0].prev = num(x[0].price); x[0].changed = localRaw(); x[0].price = x[1]; });
+    if (syncExtra()) { closeModal('rtBulkModal'); renderRates(); toast('✅ Prices updated'); }
+  }, 'Yes, change');
+}
+function rtImportCopy() {
+  if (!extraGuard()) return; const have = new Set(rt().items.map(i => String(i.name).toLowerCase())); let n = 0;
+  copySvcs().forEach(sv => { if (have.has(String(sv.name).toLowerCase())) return; rt().items.push({ id: newId(), cat: 'Photostate & Printing', name: sv.name, unit: /copy|print|scan/i.test(sv.name) ? 'per page' : 'each', price: num(sv.rate), note: '' }); n++; });
+  if (!n) return toast('Photostate rates are already in the list', 'err');
+  if (syncExtra()) { renderRates(); toast('✅ ' + n + ' items imported'); }
+}
+function openRateMeta() { $('rtMetaTitle').value = rt().title; $('rtMetaNote').value = rt().note || ''; openModal('rtMetaModal'); }
+function saveRateMeta() { if (!extraGuard()) return; rt().title = $('rtMetaTitle').value.trim() || 'Rate List'; rt().note = $('rtMetaNote').value.trim(); if (syncExtra()) { closeModal('rtMetaModal'); renderRates(); toast('✅ Saved'); } }
+function rtText() {
+  return '*' + BILL_SHOP.name + '*\n*' + rt().title + '* (' + fmtDate(localRaw()) + ')\n' + rtGroups('', 'all').map(g => '\n*' + g[0] + '*\n' + g[1].map(it => '• ' + it.name + (it.unit ? ' (' + it.unit + ')' : '') + ': ' + money(it.price)).join('\n')).join('\n') + (rt().note ? '\n\n_' + rt().note + '_' : '') + '\n\n📞 ' + BILL_SHOP.phones.join(' / ');
+}
+function rtShareText() { if (!rt().items.length) return toast('Add some items first', 'err'); window.open('https://wa.me/?text=' + encodeURIComponent(rtText()), '_blank'); }
+async function openRateLink() {
+  if (!rt().items.length) return toast('Add some items first', 'err');
+  const today = localRaw();
+  const obj = { v: 1, sh: [BILL_SHOP.name, BILL_SHOP.sub, BILL_SHOP.addr, BILL_SHOP.phones], t: rt().title, at: today, nt: rt().note, c: rtGroups('', 'all').map(g => [g[0], g[1].map(it => [it.name, it.unit || '', num(it.price), (it.prev != null && num(it.prev) > num(it.price) && it.changed && daysBetween(it.changed, today) <= 30) ? num(it.prev) : null, it.note || ''])]) };
+  rtLinkUrl = location.origin + '/rates.html#' + await khataEncode(obj);
+  $('rlUrl').value = rtLinkUrl; $('rlInfo').textContent = rt().items.length + ' items'; $('rlShare').hidden = !navigator.share; openModal('rtLinkModal');
+}
+const rateLinkMsg = () => 'Assalam o Alaikum! 👋\n*' + BILL_SHOP.name + '* ki rate list is link par dekhein (search kar sakte hain):\n' + rtLinkUrl;
+function rateLinkWa() { window.open('https://wa.me/?text=' + encodeURIComponent(rateLinkMsg()), '_blank'); }
+function rateLinkCopy() { const done = () => toast('✅ Link copied'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rtLinkUrl).then(done, () => { $('rlUrl').select(); document.execCommand('copy'); done(); }); else { $('rlUrl').select(); document.execCommand('copy'); done(); } }
+function rateLinkShare() { if (navigator.share) navigator.share({ title: rt().title, text: rateLinkMsg() }).catch(() => {}); }
+function rateLinkOpen() { window.open(rtLinkUrl, '_blank'); }
+
 // ---------- 3b. Aging report (read-only, calculated from existing entries) ----------
 function agingRows() {
   const today = localRaw(), rows = [];
@@ -2752,7 +3088,7 @@ function renderBackupInfo() { let l = null; try { l = localStorage.getItem('hh_l
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function downloadJsonBackup() {
   if (!loaded) return toast('Data is still loading, please wait', 'err');
-  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises, cash: extra.cash }) };
+  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises, cash: extra.cash, copy: extra.copy, rates: extra.rates }) };
   saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'HH_BookCenter_Backup_' + localRaw() + '.json'); markBackup(); toast('✅ Backup downloaded');
 }
 function exportToExcel() {
@@ -2775,9 +3111,10 @@ function readRestoreFile(inp) {
     const d = j.data || j, ex = j.extra || {};
     if (!d || !(Array.isArray(d.customers) || Array.isArray(d.transactions) || Array.isArray(d.items))) { info.textContent = 'No customers / transactions found in this file.'; return; }
     const miss = (arr, cur, key) => toArr(arr).filter(x => x && !cur.some(c => String(c[key || 'id']) === String(x[key || 'id'])));
-    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {}, cash: miss(ex.cash && ex.cash.entries, extra.cash.entries) };
-    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length + p.cash.length;
-    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills, <b>' + p.cash.length + '</b> new Cash Book entries.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
+    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {}, cash: miss(ex.cash && ex.cash.entries, extra.cash.entries), rates: miss(ex.rates && ex.rates.items, extra.rates.items), copyNew: restoreCopyNew(ex) };
+    function restoreCopyNew(x) { const cd = (x.copy && x.copy.days) || {}, o = {}; Object.keys(cd).forEach(k => { if (!extra.copy.days[k]) o[k] = cd[k]; }); return o; }
+    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length + p.cash.length + p.rates.length + Object.keys(p.copyNew).length;
+    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills, <b>' + p.cash.length + '</b> new Cash Book entries, <b>' + p.rates.length + '</b> rate list items, <b>' + Object.keys(p.copyNew).length + '</b> photostate days.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
   };
   rd.readAsText(f);
 }
@@ -2785,7 +3122,7 @@ function applyRestore() {
   const p = pendingRestore; if (!p) return;
   showConfirm('Add from backup', 'Only items that are not in the app yet will be added. Existing data will not change.', () => {
     customers.push(...p.customers); transactions.push(...p.transactions); items.push(...p.items); p.cats.forEach(c => customCategories.push(c));
-    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); extra.cash.entries.push(...p.cash); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
+    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); extra.cash.entries.push(...p.cash); extra.rates.items.push(...p.rates); Object.assign(extra.copy.days, p.copyNew); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
     if (sync()) { syncExtra(); pendingRestore = null; $('restoreInfo').textContent = '✅ Restore complete.'; $('restoreFile').value = ''; toast('✅ Restored'); }
   }, 'Yes, add them');
 }

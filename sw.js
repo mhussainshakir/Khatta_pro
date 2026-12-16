@@ -1,5 +1,5 @@
 // HH Book Center - service worker: makes the app open and work with no internet.
-const CACHE_NAME = 'hh-book-center-v10';
+const CACHE_NAME = 'hh-book-center-v11';
 const LOCAL = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 // Libraries loaded from the internet. They are saved once so the app can start offline.
 const CDN = [
