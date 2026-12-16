@@ -431,6 +431,40 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   .stat b{font-size:15px}
   .appbar h1{font-size:17px}
 }
+
+/* ===== New Cash Book + Smart Tools ===== */
+.cbk-hero{border-radius:18px;padding:16px;background:var(--green);color:#fff;box-shadow:var(--shadow)}
+.cbk-hero .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cbk-hero small{display:block;color:#cfe6dc;font-weight:600;font-size:12px}
+.cbk-hero .t{font-weight:700;font-size:13px}
+.cbk-count{background:rgba(255,255,255,.16);border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.cbk-bal{font-family:var(--display);font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.1;margin:6px 0 12px}
+.cbk-eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cbk-eq div{background:rgba(255,255,255,.12);border-radius:12px;padding:9px 10px;min-width:0}
+.cbk-eq b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbk-modes{margin:12px 0 4px}
+.cbk-quick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.cbk-quick .btn{flex:1;min-width:140px}
+.cbk-day{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 2px 6px;margin-top:6px;border-bottom:2px solid var(--line);font-size:12.5px}
+.cbk-day:first-child{margin-top:0}.cbk-day i{font-style:normal;font-weight:700}
+.cbk-bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:8px;align-items:center;padding:5px 0;font-size:12.5px}
+.cbk-bar>div{height:9px;border-radius:99px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.cbk-bar>div i{display:block;height:100%;background:var(--red);border-radius:99px}
+.cbk-week{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:6px}
+.cbk-week>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;gap:4px}
+.cbk-week .pair{display:flex;align-items:flex-end;gap:2px;height:84px}
+.cbk-week .pair i{display:block;width:11px;border-radius:4px 4px 1px 1px;min-height:2px}
+.cbk-week small{font-size:10.5px;color:var(--muted);font-weight:700}
+.cc-row{display:grid;grid-template-columns:90px 1fr 90px;gap:8px;align-items:center;margin-bottom:6px}
+.cc-row b{text-align:right;font-size:13px}.cc-row .field{min-height:38px;padding:6px 10px}
+.cc-res{border-radius:12px;padding:12px;margin-top:10px;text-align:center;font-weight:800;background:var(--field);border:1px solid var(--line)}
+.calc-disp{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:right;margin-bottom:10px;min-height:76px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.calc-disp small{color:var(--muted);font-size:13px;min-height:18px;word-break:break-all}.calc-disp b{font-family:var(--display);font-size:30px}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-grid button{min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:19px;font-weight:700;cursor:pointer}
+.calc-grid button:active{transform:scale(.96)}.calc-grid button.op{background:var(--green-soft);color:var(--green-2)}.calc-grid button.eq{background:var(--green);color:#fff;border-color:var(--green)}.calc-grid button.cl{background:var(--red-soft);color:var(--red)}
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media (max-width:760px){.ins-grid{grid-template-columns:1fr}}
+.ins-grid h3,.tool-h{font-size:15px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -545,6 +579,47 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   </div>
 </div>
 
+<div class="modal" id="cbkModal">
+  <div class="sheet">
+    <h3 id="cbkTitle">Cash Book entry</h3>
+    <div class="seg" id="cbkSeg">
+      <button class="on p" data-k="in" onclick="setCbkKind('in')">⬇ Cash In</button>
+      <button class="u" data-k="out" onclick="setCbkKind('out')">⬆ Cash Out</button>
+    </div>
+    <div class="fld"><label class="lbl">Amount (Rs.)</label><input type="number" id="cbkAmt" class="field" inputmode="decimal"></div>
+    <div class="row">
+      <div class="fld"><label class="lbl">Category</label><select id="cbkCat" class="field"></select></div>
+      <div class="fld"><label class="lbl">Mode</label><select id="cbkMode" class="field"></select></div>
+    </div>
+    <div class="fld"><label class="lbl">Name / Party (optional)</label><input id="cbkParty" class="field" list="cbkParties" placeholder="e.g. customer, supplier, staff"><datalist id="cbkParties"></datalist></div>
+    <div class="fld"><label class="lbl">Note</label><input id="cbkNote" class="field" placeholder="Details"></div>
+    <div class="row">
+      <div class="fld"><label class="lbl">Date</label><input type="date" id="cbkDate" class="field"></div>
+      <div class="fld"><label class="lbl">Time</label><input type="time" id="cbkTime" class="field"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCbk(false)">Save</button><button class="btn ghost" id="cbkAgain" onclick="saveCbk(true)">Save &amp; new</button><button class="btn ghost" onclick="closeModal('cbkModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cbkOpenModal">
+  <div class="sheet">
+    <h3>Opening balance</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Cash Book shuru karte waqt dukaan mein jitni cash maujood ho woh likhein. Naye Cash Book mein yeh 0 hota hai.</p>
+    <div class="fld"><label class="lbl">Opening cash (Rs.)</label><input type="number" id="cbkOpAmt" class="field" inputmode="decimal"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCbkOpening()">Save</button><button class="btn ghost" onclick="closeModal('cbkOpenModal')">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cbkCountModal">
+  <div class="sheet">
+    <h3>🧮 Cash count</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Drawer ke notes ginein. App book ki Cash balance se milaegi.</p>
+    <div id="cbkCountBody"></div>
+    <div class="cc-res" id="cbkCountRes"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ok" id="cbkAdjBtn" onclick="cbkAdjust()" hidden>Add adjustment entry</button><button class="btn ghost" onclick="closeModal('cbkCountModal')">Close</button></div>
+  </div>
+</div>
+
 <div class="modal" id="expModal">
   <div class="sheet">
     <h3>Daily Cash Book entry</h3>
@@ -591,7 +666,9 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
             <button class="home-shortcut" onclick="openProfile(null)"><span aria-hidden="true">＋</span>Add customer</button>
             <button class="home-shortcut" onclick="showView('khatta')"><span aria-hidden="true">📒</span>Open ledger</button>
             <button class="home-shortcut" onclick="showView('bill')"><span aria-hidden="true">🧾</span>Create bill</button>
-            <button class="home-shortcut" onclick="showView('cashbook')"><span aria-hidden="true">▤</span>Cash book</button>
+            <button class="home-shortcut" onclick="showView('cbook')"><span aria-hidden="true">💰</span>Cash book</button>
+            <button class="home-shortcut" onclick="openCbk(null,'in')"><span aria-hidden="true">＋</span>Cash in / out</button>
+            <button class="home-shortcut" onclick="showView('tools')"><span aria-hidden="true">🧰</span>Smart tools</button>
           </div>
         </div>
       </section>
@@ -612,7 +689,9 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
         <div class="tiles">
           <button class="tile" onclick="showView('dash')"><div class="ic">📊</div><b>Dashboard</b><small>Monthly chart, top debtors, categories</small></button>
           <button class="tile" onclick="showView('wasooli')"><div class="ic">💸</div><b>Collections List</b><small>Who owes you money, WhatsApp reminders</small></button>
-          <button class="tile" onclick="showView('cashbook')"><div class="ic">🧾</div><b>Daily Cash Book</b><small>Today's collections, cash sales, expenses</small></button>
+          <button class="tile" onclick="showView('cbook')"><div class="ic">💰</div><b>Cash Book</b><small>Separate cash in / out, time, balance, cash count</small></button>
+          <button class="tile" onclick="showView('tools')"><div class="ic">🧰</div><b>Smart Tools</b><small>Day report, insights, search, calculator</small></button>
+          <button class="tile" onclick="showView('cashbook')"><div class="ic">🧾</div><b>Old Daily Cash Book</b><small>Earlier version, kept as it was</small></button>
           <button class="tile" onclick="showView('aging')"><div class="ic">⏳</div><b>Aging Report</b><small>How old each outstanding balance is</small></button>
           <button class="tile" onclick="showView('trash')"><div class="ic">♻️</div><b>Recycle Bin</b><small>Restore deleted entries</small></button>
           <button class="tile" onclick="showView('backup')"><div class="ic">💾</div><b>Backup &amp; Restore</b><small>Full data download, safe restore</small></button>
@@ -898,6 +977,60 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
     </div></div>
   </section>
 
+  <section class="view" id="v-cbook">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>💰 Cash Book</h1><button class="btn" onclick="openCbk(null,'in')">+ Entry</button></header>
+    <div class="scroll"><div class="wrap">
+      <div class="chips" id="cbkPeriods" style="margin-bottom:10px">
+        <button class="chip on" data-p="today" onclick="setCbkPeriod('today')">Today</button>
+        <button class="chip" data-p="week" onclick="setCbkPeriod('week')">7 days</button>
+        <button class="chip" data-p="month" onclick="setCbkPeriod('month')">This month</button>
+        <button class="chip" data-p="all" onclick="setCbkPeriod('all')">All</button>
+        <button class="chip" data-p="custom" onclick="setCbkPeriod('custom')">📅 Dates</button>
+      </div>
+      <div class="row" id="cbkCustom" hidden style="margin-bottom:10px"><div><label class="lbl">From</label><input type="date" id="cbkFrom" class="field" onchange="renderCbk()"></div><div><label class="lbl">To</label><input type="date" id="cbkTo" class="field" onchange="renderCbk()"></div></div>
+      <div id="cbkTop"></div>
+      <div class="cbk-quick"><button class="btn ok" onclick="openCbk(null,'in')">＋ Cash In</button><button class="btn red" onclick="openCbk(null,'out')">－ Cash Out</button></div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" onclick="openCbkOpening()">⚙ Opening balance</button>
+        <button class="chip" onclick="openCbkCount()">🧮 Cash count</button>
+        <button class="chip" onclick="cbkShare()">📤 Share</button>
+        <button class="chip" onclick="cbkExport()">📥 Excel</button>
+        <button class="chip" onclick="showView('cashbook')">📜 Old daily cash book</button>
+      </div>
+      <div class="row" style="align-items:center;margin-bottom:8px"><input class="field" id="cbkSearch" placeholder="🔍 Search name, note, category, amount..." oninput="renderCbk()" style="flex:2"><select id="cbkKindF" class="field" onchange="renderCbk()"><option value="all">In + Out</option><option value="in">Cash In</option><option value="out">Cash Out</option></select><select id="cbkModeF" class="field" onchange="renderCbk()"></select></div>
+      <div id="cbkList"></div>
+      <div id="cbkInsights"></div>
+    </div></div>
+  </section>
+
+  <section class="view" id="v-tools">
+    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🧰 Smart Tools</h1></header>
+    <div class="scroll"><div class="wrap">
+      <div class="chips" id="toolTabs" style="margin-bottom:12px">
+        <button class="chip on" data-t="report" onclick="setToolTab('report')">📑 Day Report</button>
+        <button class="chip" data-t="insights" onclick="setToolTab('insights')">🏆 Insights</button>
+        <button class="chip" data-t="search" onclick="setToolTab('search')">🔎 Search</button>
+        <button class="chip" data-t="calc" onclick="setToolTab('calc')">🧮 Calculator</button>
+      </div>
+      <div id="tool-report">
+        <div class="row" style="align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Date</label><input type="date" id="drDate" class="field" onchange="renderDayReport()"></div><button class="btn wa" onclick="shareDayReport()">📤 Share on WhatsApp</button></div>
+        <div id="drBody"></div>
+      </div>
+      <div id="tool-insights" hidden><div id="insBody"></div></div>
+      <div id="tool-search" hidden>
+        <input id="tsQ" class="field" placeholder="🔎 Customer name, phone, item, amount or date..." oninput="renderSearch()">
+        <div id="tsOut" style="margin-top:12px"></div>
+      </div>
+      <div id="tool-calc" hidden>
+        <div class="card"><div class="calc-disp"><small id="calcExp"></small><b class="num" id="calcRes">0</b></div><div class="calc-grid" id="calcGrid"></div></div>
+        <div class="card" style="margin-top:12px"><h3 class="tool-h">Price helper (discount + tax)</h3>
+          <div class="row"><div class="fld"><label class="lbl">Amount</label><input type="number" id="qcAmt" class="field" inputmode="decimal" oninput="calcPrice()"></div><div class="fld"><label class="lbl">Discount %</label><input type="number" id="qcDisc" class="field" inputmode="decimal" oninput="calcPrice()"></div><div class="fld"><label class="lbl">Tax %</label><input type="number" id="qcTax" class="field" inputmode="decimal" oninput="calcPrice()"></div></div>
+          <div class="cc-res" id="qcOut">Rs. 0</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
   <section class="view" id="v-aging">
     <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>⏳ Aging Report</h1></header>
     <div class="scroll"><div class="wrap">
@@ -1054,7 +1187,7 @@ if (FB) { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
 
 // ---------- state ----------
 let customers = [], transactions = [], items = [], customCategories = [];
-let extra = { expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
+let extra = { cash: { opening: 0, entries: [] }, expenses: [], bills: [], billQr: '', trash: [], promises: {}, wa: { edited: false, lines: [], selected: '' } };
 let loaded = false, extraLoaded = false, currentView = 'home';
 let activeCustId = null, recordActiveCustId = null, archCustId = null, sid = 'main';
 let entryMode = 'Udhaar', custSort = 'name', custDue = false, txFilter = 'all', busy = false;
@@ -1318,7 +1451,7 @@ async function changePin() {
 function setAutoLock(v) { try { localStorage.setItem('hh_autolock', v); } catch (e) {} toast(v === '0' ? 'Auto-lock off' : 'Auto-lock ' + v + ' minutes'); }
 
 // ---------- navigation ----------
-const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home', inbox: 'home' };
+const NAV_MAP = { home: 'home', khatta: 'khatta', wasooli: 'wasooli', archive: 'archive', dash: 'features', cashbook: 'features', aging: 'features', trash: 'features', backup: 'features', settings: 'features', bill: 'home', inbox: 'home', cbook: 'features', tools: 'features' };
 function showView(v, replace) {
   currentView = v;
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
@@ -1342,6 +1475,8 @@ function renderCurrent() {
     case 'dash': renderDash(); break;
     case 'wasooli': renderWasooli(); break;
     case 'cashbook': renderCashbook(); break;
+    case 'cbook': renderCbk(); break;
+    case 'tools': renderTools(); break;
     case 'bill': renderBillList(); break;
     case 'inbox': renderInboxList(); break;
     case 'aging': renderAging(); break;
@@ -1398,7 +1533,7 @@ let baseData = null, baseExtra = null;     // last copy that the server is known
 let srvData = false;
 const cacheKey = k => k + ':' + (authUser ? authUser.uid : 'x');
 const stateData = () => clean({ customers, transactions, items, customCategories });
-const stateExtra = () => clean({ expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa });
+const stateExtra = () => clean({ cash: extra.cash, expenses: extra.expenses, bills: extra.bills, billQr: extra.billQr || '', trash: extra.trash.slice(0, 500), promises: extra.promises, wa: extra.wa });
 const saveCacheData = () => OFF.set(cacheKey('data'), { state: stateData(), base: baseData, dirty: dirtyData });
 const saveCacheExtra = () => OFF.set(cacheKey('extra'), { state: stateExtra(), base: baseExtra, dirty: dirtyExtra });
 
@@ -1410,7 +1545,7 @@ function applyData(d) {
 }
 function applyExtra(d) {
   d = d || {};
-  extra = { expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
+  extra = { cash: d.cash && typeof d.cash === 'object' ? { opening: num(d.cash.opening), entries: toArr(d.cash.entries) } : { opening: 0, entries: [] }, expenses: toArr(d.expenses), bills: toArr(d.bills), billQr: typeof d.billQr === 'string' ? d.billQr : '', trash: toArr(d.trash), promises: d.promises && typeof d.promises === 'object' ? d.promises : {}, wa: d.wa && typeof d.wa === 'object' ? { edited: !!d.wa.edited, lines: toArr(d.wa.lines), selected: d.wa.selected || '' } : { edited: false, lines: [], selected: '' } };
   extraLoaded = true; renderCurrent(); renderHome();
 }
 
@@ -1438,6 +1573,7 @@ function mergeExtra(base, local, server) {
   Object.keys(local.promises || {}).forEach(k => { if (changed((base.promises || {})[k], local.promises[k])) promises[k] = local.promises[k]; });
   Object.keys(base.promises || {}).forEach(k => { if (!(local.promises || {})[k]) delete promises[k]; });
   return {
+    cash: { entries: mergeById((base.cash || {}).entries, (local.cash || {}).entries, (server.cash || {}).entries), opening: changed((base.cash || {}).opening, (local.cash || {}).opening) ? num((local.cash || {}).opening) : num(server.cash ? server.cash.opening : (local.cash || {}).opening) },
     expenses: mergeById(base.expenses, local.expenses, server.expenses), bills: mergeById(base.bills, local.bills, server.bills), trash: mergeById(base.trash, local.trash, server.trash).slice(0, 500),
     billQr: changed(base.billQr || '', local.billQr || '') ? (local.billQr || '') : (typeof server.billQr === 'string' ? server.billQr : ''),
     promises, wa: changed(base.wa, local.wa) ? local.wa : (server.wa || local.wa)
@@ -2291,6 +2427,221 @@ $('cbBody').addEventListener('click', e => {
   showConfirm('Delete entry', 'This ' + money(x.amount) + ' entry will be deleted.', () => { const xid = x.id; trashPush('expense', x); extra.expenses = extra.expenses.filter(v => v.id !== xid); if (syncExtra()) { renderCashbook(); toast('Entry moved to the Recycle Bin'); } }, 'Yes, delete');
 });
 
+// ---------- 4. NEW Cash Book (fresh + separate: only its own entries, saved in extra.cash) ----------
+const CBK_IN = ['Sale', 'Customer payment', 'Loan / Udhaar received', 'Owner deposit', 'Other income'];
+const CBK_OUT = ['Purchase / Maal', 'Salary', 'Rent', 'Bills', 'Transport', 'Food / Chai', 'Personal', 'Other expense'];
+const CBK_MODES = ['Cash', 'Easypaisa', 'JazzCash', 'Bank'];
+const CBK_ICO = { 'Sale': '🛍️', 'Customer payment': '👤', 'Loan / Udhaar received': '🤝', 'Owner deposit': '🏦', 'Other income': '➕', 'Purchase / Maal': '📦', 'Salary': '👷', 'Rent': '🏠', 'Bills': '💡', 'Transport': '🚚', 'Food / Chai': '🍵', 'Personal': '🧍', 'Other expense': '🧾', 'Adjustment': '⚖️' };
+let cbkKind = 'in', cbkEditId = null, cbkPeriod = 'today';
+const cbk = () => extra.cash || (extra.cash = { opening: 0, entries: [] });
+const cbkWhen = e => (e.date || '') + ' ' + (e.time || '00:00');
+const fmtTime = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return ''; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
+const nowTime = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const dayLabel = d => { const dt = new Date(d + 'T00:00:00'); const l = isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); return l + (d === localRaw() ? ' · Today' : ''); };
+const cbkSorted = () => cbk().entries.slice().sort((a, b) => cbkWhen(a).localeCompare(cbkWhen(b)) || num(a.ts || a.id) - num(b.ts || b.id));
+function cbkCompute() {
+  const list = cbkSorted(); let run = num(cbk().opening); const bal = {}, modeBal = {}; CBK_MODES.forEach(m => { modeBal[m] = 0; }); modeBal.Cash = run;
+  list.forEach(e => { const sg = e.kind === 'in' ? 1 : -1, a = sg * num(e.amount); run += a; bal[e.id] = run; const m = CBK_MODES.includes(e.mode) ? e.mode : 'Cash'; modeBal[m] += a; });
+  return { list, bal, modeBal, total: run };
+}
+function cbkRange() {
+  const t = localRaw();
+  if (cbkPeriod === 'today') return { from: t, to: t };
+  if (cbkPeriod === 'week') { const d = new Date(); d.setDate(d.getDate() - 6); return { from: localRaw(d), to: t }; }
+  if (cbkPeriod === 'month') return { from: t.slice(0, 8) + '01', to: t.slice(0, 8) + '31' };
+  if (cbkPeriod === 'custom') return { from: $('cbkFrom').value || '0000-01-01', to: $('cbkTo').value || '9999-12-31' };
+  return { from: '0000-01-01', to: '9999-12-31' };
+}
+function cbkStats() {
+  const r = cbkRange(); let start = num(cbk().opening), inn = 0, out = 0; const items = [];
+  cbkSorted().forEach(e => { const a = num(e.amount), sg = e.kind === 'in' ? 1 : -1; if ((e.date || '') < r.from) start += sg * a; else if (e.date <= r.to) { items.push(e); if (sg > 0) inn += a; else out += a; } });
+  return { r, start, inn, out, close: start + inn - out, items };
+}
+const CBK_LABEL = { today: 'Today', week: 'Last 7 days', month: 'This month', all: 'All time', custom: 'Selected dates' };
+function setCbkPeriod(p) { cbkPeriod = p; renderCbk(); }
+$('cbkModeF').innerHTML = '<option value="all">All modes</option>' + CBK_MODES.map(m => '<option>' + m + '</option>').join('');
+$('cbkMode').innerHTML = CBK_MODES.map(m => '<option>' + m + '</option>').join('');
+
+function renderCbk() {
+  document.querySelectorAll('#cbkPeriods button').forEach(b => b.classList.toggle('on', b.dataset.p === cbkPeriod));
+  $('cbkCustom').hidden = cbkPeriod !== 'custom';
+  const cp = cbkCompute(), st = cbkStats();
+  $('cbkTop').innerHTML =
+    '<div class="cbk-hero"><div class="top"><div><small>' + CBK_LABEL[cbkPeriod] + '</small><div class="t">Closing balance</div></div><span class="cbk-count">' + st.items.length + ' entries</span></div>' +
+    '<div class="cbk-bal num">' + money(st.close) + '</div>' +
+    '<div class="cbk-eq"><div><small>Opening</small><b class="num">' + money(st.start) + '</b></div><div><small>＋ Cash In</small><b class="num">' + money(st.inn) + '</b></div><div><small>－ Cash Out</small><b class="num">' + money(st.out) + '</b></div></div></div>' +
+    '<div class="kpis cbk-modes">' + CBK_MODES.map(m => '<div class="kpi"><small>' + ({ Cash: '💵', Easypaisa: '📱', JazzCash: '📲', Bank: '🏦' }[m]) + ' ' + m + '</small><b class="num ' + (cp.modeBal[m] < 0 ? 'red' : '') + '">' + money(cp.modeBal[m]) + '</b></div>').join('') + '</div>' +
+    '<div class="muted" style="font-size:12px;margin-bottom:4px">Total balance now (all entries): <b class="num">' + money(cp.total) + '</b></div>';
+  const q = $('cbkSearch').value.trim().toLowerCase(), kf = $('cbkKindF').value, mf = $('cbkModeF').value;
+  const rows = st.items.filter(e => (kf === 'all' || e.kind === kf) && (mf === 'all' || (e.mode || 'Cash') === mf) && (!q || [e.cat, e.party, e.note, e.amount, e.mode, e.date].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => cbkWhen(b).localeCompare(cbkWhen(a)) || num(b.ts || b.id) - num(a.ts || a.id));
+  const dayInfo = {}; cp.list.forEach(e => { const d = dayInfo[e.date] || (dayInfo[e.date] = { i: 0, o: 0, c: 0 }); if (e.kind === 'in') d.i += num(e.amount); else d.o += num(e.amount); d.c = cp.bal[e.id]; });
+  let html = '', cur = null;
+  rows.forEach(e => {
+    if (e.date !== cur) { cur = e.date; const di = dayInfo[cur] || { i: 0, o: 0, c: 0 }; html += '<div class="cbk-day"><b>' + dayLabel(cur) + '</b><span><i class="okc">+' + money(di.i) + '</i> <i class="red">−' + money(di.o) + '</i> · Closing <b class="num">' + money(di.c) + '</b></span></div>'; }
+    const isIn = e.kind === 'in';
+    html += '<div class="tx"><div class="ico ' + (isIn ? 'p' : 'u') + '">' + (CBK_ICO[e.cat] || (isIn ? '⬇' : '⬆')) + '</div><div class="mid"><b>' + esc(e.cat || (isIn ? 'Cash In' : 'Cash Out')) + (e.party ? ' · ' + esc(e.party) : '') + '</b>' + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '<small>🕒 ' + esc(fmtTime(e.time) || '—') + ' · ' + esc(e.mode || 'Cash') + '</small></div>' +
+      '<div class="amt num" style="color:' + (isIn ? 'var(--ok)' : 'var(--red)') + '">' + (isIn ? '+' : '−') + money(e.amount) + '<small>Bal. ' + money(cp.bal[e.id]) + '</small></div>' +
+      '<div class="acts"><button class="btn ghost sm" data-cedit="' + esc(String(e.id)) + '" aria-label="Edit">✏️</button><button class="btn ghost sm" data-cdel="' + esc(String(e.id)) + '" aria-label="Delete">🗑</button></div></div>';
+  });
+  $('cbkList').innerHTML = '<div class="card" style="padding:4px 14px">' + (html || '<div class="empty"><b>' + (cbk().entries.length ? 'No entries match' : 'Cash Book is empty') + '</b>' + (cbk().entries.length ? 'Try another period or clear the search.' : 'Yeh bilkul naya Cash Book hai. Pehli entry ke liye ＋ Cash In ya － Cash Out dabayein.') + '</div>') + '</div>';
+  // insights: spending by category + last 7 days
+  const catT = {}; st.items.filter(e => e.kind === 'out').forEach(e => { const k = e.cat || 'Other'; catT[k] = (catT[k] || 0) + num(e.amount); });
+  const cats = Object.keys(catT).sort((a, b) => catT[b] - catT[a]), mxc = Math.max(1, ...cats.map(k => catT[k]));
+  const days = []; for (let i = 6; i >= 0; i--) { const dt = new Date(); dt.setDate(dt.getDate() - i); const r = localRaw(dt); const di = dayInfo[r] || { i: 0, o: 0 }; days.push({ r, i: di.i, o: di.o }); }
+  const mxd = Math.max(1, ...days.map(v => Math.max(v.i, v.o)));
+  $('cbkInsights').innerHTML = cp.list.length ?
+    '<div class="ins-grid" style="margin-top:12px"><div class="card"><h3 class="tool-h">Where the money went (' + CBK_LABEL[cbkPeriod].toLowerCase() + ')</h3>' + (cats.map(k => '<div class="cbk-bar"><span>' + (CBK_ICO[k] || '🧾') + ' ' + esc(k) + '</span><div><i style="width:' + Math.round(catT[k] / mxc * 100) + '%"></i></div><b class="num">' + money(catT[k]) + '</b></div>').join('') || '<div class="muted">No cash out in this period.</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">Last 7 days <span class="muted" style="font-weight:500;font-size:11.5px">(<span class="okc">in</span> / <span class="red">out</span>)</span></h3><div class="cbk-week">' + days.map(v => '<div><div class="pair"><i style="height:' + Math.max(2, Math.round(v.i / mxd * 80)) + 'px;background:var(--ok)"></i><i style="height:' + Math.max(2, Math.round(v.o / mxd * 80)) + 'px;background:var(--red)"></i></div><small>' + v.r.slice(8) + '</small></div>').join('') + '</div></div></div>' : '';
+}
+$('cbkList').addEventListener('click', e => {
+  const ed = e.target.closest('button[data-cedit]'); if (ed) return openCbk(ed.dataset.cedit);
+  const b = e.target.closest('button[data-cdel]'); if (!b) return;
+  const x = cbk().entries.find(v => String(v.id) === b.dataset.cdel); if (!x) return;
+  showConfirm('Delete Cash Book entry', money(x.amount) + ' (' + (x.kind === 'in' ? 'Cash In' : 'Cash Out') + ') will be deleted.', () => { const xid = x.id; cbk().entries = cbk().entries.filter(v => v.id !== xid); if (syncExtra()) { renderCbk(); toast('Entry deleted'); } }, 'Yes, delete');
+});
+function setCbkKind(k, keepCat) {
+  cbkKind = k; document.querySelectorAll('#cbkSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const prev = $('cbkCat').value, list = (k === 'in' ? CBK_IN : CBK_OUT).slice(); if (keepCat && prev && !list.includes(prev)) list.push(prev);
+  $('cbkCat').innerHTML = list.map(c => '<option>' + esc(c) + '</option>').join(''); if (keepCat && prev) $('cbkCat').value = prev;
+}
+function openCbk(id, kind) {
+  const e = id ? cbk().entries.find(v => String(v.id) === String(id)) : null; cbkEditId = e ? e.id : null;
+  $('cbkParties').innerHTML = Array.from(new Set(customers.map(c => c.name).concat(cbk().entries.map(v => v.party)).filter(Boolean))).slice(0, 300).map(n => '<option value="' + esc(n) + '">').join('');
+  if (e) { setCbkKind(e.kind); const l = (e.kind === 'in' ? CBK_IN : CBK_OUT); if (e.cat && !l.includes(e.cat)) $('cbkCat').insertAdjacentHTML('beforeend', '<option>' + esc(e.cat) + '</option>'); $('cbkCat').value = e.cat; }
+  else setCbkKind(kind || 'in');
+  $('cbkTitle').textContent = e ? 'Edit Cash Book entry' : 'Cash Book entry'; $('cbkAgain').hidden = !!e;
+  $('cbkAmt').value = e ? e.amount : ''; $('cbkMode').value = e && CBK_MODES.includes(e.mode) ? e.mode : 'Cash'; $('cbkParty').value = e ? (e.party || '') : ''; $('cbkNote').value = e ? (e.note || '') : '';
+  $('cbkDate').value = e ? e.date : localRaw(); $('cbkTime').value = e ? (e.time || nowTime()) : nowTime();
+  openModal('cbkModal'); setTimeout(() => $('cbkAmt').focus(), 50);
+}
+function saveCbk(again) {
+  const amt = num($('cbkAmt').value), d = $('cbkDate').value;
+  if (!(amt > 0)) return toast('Enter the amount', 'err'); if (!d) return toast('Select a date', 'err');
+  const rec = { kind: cbkKind, amount: amt, cat: $('cbkCat').value, mode: $('cbkMode').value, party: $('cbkParty').value.trim(), note: $('cbkNote').value.trim(), date: d, time: $('cbkTime').value || nowTime() };
+  const editing = cbkEditId;
+  if (editing) { const i = cbk().entries.findIndex(v => v.id === editing); if (i < 0) return; rec.id = editing; rec.ts = cbk().entries[i].ts || Date.now(); cbk().entries[i] = rec; }
+  else { rec.id = newId(); rec.ts = Date.now(); cbk().entries.push(rec); }
+  if (!syncExtra()) return;
+  toast(editing ? '✅ Entry updated' : '✅ Entry saved'); renderCbk();
+  if (again && !editing) { $('cbkAmt').value = ''; $('cbkNote').value = ''; $('cbkParty').value = ''; $('cbkTime').value = nowTime(); $('cbkAmt').focus(); }
+  else { closeModal('cbkModal'); cbkEditId = null; }
+}
+function openCbkOpening() { $('cbkOpAmt').value = num(cbk().opening) || ''; openModal('cbkOpenModal'); }
+function saveCbkOpening() { cbk().opening = num($('cbkOpAmt').value); if (syncExtra()) { closeModal('cbkOpenModal'); renderCbk(); toast('✅ Opening balance saved'); } }
+const CBK_NOTES = [5000, 1000, 500, 100, 50, 20, 10];
+let cbkDiff = 0;
+function openCbkCount() {
+  $('cbkCountBody').innerHTML = CBK_NOTES.map(n => '<div class="cc-row"><span>Rs. ' + n + ' ×</span><input type="number" min="0" inputmode="numeric" class="field cc-in" data-n="' + n + '" placeholder="0" oninput="cbkCountCalc()"><b class="num" id="cc' + n + '">0</b></div>').join('') +
+    '<div class="cc-row"><span>Coins / other</span><input type="number" min="0" inputmode="decimal" class="field cc-in" data-n="1" placeholder="Rs." oninput="cbkCountCalc()"><b class="num" id="cc1">0</b></div>';
+  cbkCountCalc(); openModal('cbkCountModal');
+}
+function cbkCountCalc() {
+  let tot = 0; document.querySelectorAll('#cbkCountBody .cc-in').forEach(i => { const n = +i.dataset.n, v = num(i.value) * n; tot += v; $('cc' + n).textContent = money(v); });
+  const book = cbkCompute().modeBal.Cash; cbkDiff = tot - book;
+  $('cbkCountRes').innerHTML = 'Counted: <b class="num">' + money(tot) + '</b><br>Book cash: <b class="num">' + money(book) + '</b><br>' + (Math.abs(cbkDiff) < 0.005 ? '<span class="okc">✅ Matched</span>' : cbkDiff > 0 ? '<span class="okc">Extra ' + money(cbkDiff) + '</span>' : '<span class="red">Short ' + money(-cbkDiff) + '</span>');
+  $('cbkAdjBtn').hidden = Math.abs(cbkDiff) < 0.005 || tot === 0;
+}
+function cbkAdjust() {
+  const d = cbkDiff; if (Math.abs(d) < 0.005) return;
+  showConfirm('Add adjustment', 'An adjustment of ' + money(Math.abs(d)) + ' (' + (d > 0 ? 'Cash In' : 'Cash Out') + ') will be added so the book matches your counted cash.', () => {
+    cbk().entries.push({ id: newId(), ts: Date.now(), kind: d > 0 ? 'in' : 'out', amount: Math.abs(Math.round(d * 100) / 100), cat: 'Adjustment', mode: 'Cash', party: '', note: 'Cash count adjustment', date: localRaw(), time: nowTime() });
+    if (syncExtra()) { closeModal('cbkCountModal'); renderCbk(); toast('✅ Adjustment added'); }
+  }, 'Yes, add');
+}
+function cbkShare() {
+  const st = cbkStats(), catT = {}; st.items.filter(e => e.kind === 'out').forEach(e => { const k = e.cat || 'Other'; catT[k] = (catT[k] || 0) + num(e.amount); });
+  const top = Object.keys(catT).sort((a, b) => catT[b] - catT[a]).slice(0, 5).map(k => '• ' + k + ': ' + money(catT[k])).join('\n');
+  const txt = '*HASSAN HUSSAIN BOOK CENTER*\n*Cash Book — ' + CBK_LABEL[cbkPeriod] + '*\n' + (st.r.from > '0001' ? fmtDate(st.r.from) + ' to ' + fmtDate(st.r.to > '9998' ? localRaw() : st.r.to) + '\n' : '') + '------------------------------\nOpening: ' + money(st.start) + '\nCash In: ' + money(st.inn) + '\nCash Out: ' + money(st.out) + '\n------------------------------\n*Closing balance: ' + money(st.close) + '*' + (top ? '\n\nTop expenses:\n' + top : '');
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+function cbkExport() {
+  if (typeof XLSX === 'undefined') return toast('Excel library did not load — check your internet', 'err');
+  const cp = cbkCompute(); if (!cp.list.length) return toast('Cash Book is empty', 'err');
+  const rows = cp.list.map(e => ({ Date: fmtDate(e.date), Time: fmtTime(e.time), Type: e.kind === 'in' ? 'Cash In' : 'Cash Out', Category: e.cat || '', Party: e.party || '', Mode: e.mode || 'Cash', Note: e.note || '', 'Cash In': e.kind === 'in' ? num(e.amount) : '', 'Cash Out': e.kind === 'out' ? num(e.amount) : '', Balance: cp.bal[e.id] }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Cash Book');
+  XLSX.writeFile(wb, 'HH_CashBook_' + localRaw() + '.xlsx');
+}
+
+// ---------- 5. Smart Tools (read-only: uses your ledger, changes nothing) ----------
+let toolTab = 'report', drText = '';
+function setToolTab(t) { toolTab = t; renderTools(); }
+function renderTools() {
+  document.querySelectorAll('#toolTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === toolTab));
+  ['report', 'insights', 'search', 'calc'].forEach(k => { $('tool-' + k).hidden = k !== toolTab; });
+  if (toolTab === 'report') renderDayReport(); else if (toolTab === 'insights') renderInsights(); else if (toolTab === 'search') renderSearch(); else calcShow();
+}
+function toolOpenCust(id) { const c = custById(id); if (!c) return; showView('khatta'); selectCustomer(c.id); }
+function renderDayReport() {
+  if (!$('drDate').value) $('drDate').value = localRaw();
+  const d = $('drDate').value, day = transactions.filter(t => rawOf(t) === d), u = day.filter(t => t.type === 'Udhaar'), p = day.filter(t => t.type === 'Payment');
+  const su = sumT(u).u, sp = sumT(p).p, outst = sumT(transactions.filter(t => !t.cleared)).b, bm = balMap(false);
+  const top = customers.map(c => ({ c, b: bm[c.id] || 0 })).filter(x => x.b > 0).sort((a, b) => b.b - a.b).slice(0, 5);
+  const kp = (l, v, cls, sub) => '<div class="kpi"><small>' + l + '</small><b class="num ' + (cls || '') + '">' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const row = t => { const c = custById(t.custId); return '<div class="tx"><div class="ico ' + (t.type === 'Udhaar' ? 'u' : 'p') + '">' + (t.type === 'Udhaar' ? '📕' : '📗') + '</div><div class="mid"><b>' + esc(c ? c.name : 'Unknown') + '</b><small>' + esc(t.item || t.desc || t.type) + '</small></div><div class="amt num ' + (t.type === 'Udhaar' ? 'red' : 'okc') + '">' + (t.type === 'Udhaar' ? '' : '+') + money(t.total) + '</div></div>'; };
+  $('drBody').innerHTML = '<div class="kpis">' + kp('Credit given', money(su), 'red', u.length + ' entries') + kp('Collected', money(sp), 'okc', p.length + ' entries') + kp('Net change', (su - sp >= 0 ? '+' : '−') + money(Math.abs(su - sp)), su - sp > 0 ? 'red' : 'okc', 'in outstanding') + kp('Total outstanding', money(outst), 'red', customers.length + ' customers') + '</div>' +
+    '<div class="ins-grid"><div class="card"><h3 class="tool-h">Entries on ' + fmtDate(d) + '</h3>' + (day.map(row).join('') || '<div class="muted">No ledger entries on this date.</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">Top 5 balances</h3>' + (top.map(x => '<div class="tx" style="cursor:pointer" onclick="toolOpenCust(\'' + esc(x.c.id) + '\')"><div class="mid"><b>' + esc(x.c.name) + '</b></div><div class="amt num red">' + money(x.b) + '</div></div>').join('') || '<div class="muted">No outstanding balances.</div>') + '</div></div>';
+  drText = '*HASSAN HUSSAIN BOOK CENTER*\n*Day Report — ' + fmtDate(d) + '*\n------------------------------\nCredit given: ' + money(su) + ' (' + u.length + ')\nCollected: ' + money(sp) + ' (' + p.length + ')\nNet change: ' + (su - sp >= 0 ? '+' : '-') + money(Math.abs(su - sp)) + '\n------------------------------\n*Total outstanding: ' + money(outst) + '*' + (top.length ? '\n\nTop balances:\n' + top.map(x => '• ' + x.c.name + ': ' + money(x.b)).join('\n') : '');
+}
+function shareDayReport() { renderDayReport(); window.open('https://wa.me/?text=' + encodeURIComponent(drText), '_blank'); }
+function renderInsights() {
+  const today = localRaw(), bm = balMap(false);
+  const st = customers.map(c => {
+    const all = transactions.filter(t => t.custId === c.id), u = all.filter(t => t.type === 'Udhaar'), p = all.filter(t => t.type === 'Payment');
+    const dates = all.map(rawOf).filter(Boolean).sort(), pays = p.map(rawOf).filter(Boolean).sort(), ud = all.filter(t => !t.cleared && t.type === 'Udhaar').map(rawOf).filter(Boolean).sort();
+    const last = dates.length ? dates[dates.length - 1] : null, lastPay = pays.length ? pays[pays.length - 1] : null, since = lastPay || ud[0] || null;
+    return { c, b: bm[c.id] || 0, vol: sumT(u).u, last, lastPay, quiet: since ? daysBetween(since, today) : 0, idle: last ? daysBetween(last, today) : 9999 };
+  });
+  const rowH = (x, right, sub) => '<div class="tx" style="cursor:pointer" onclick="toolOpenCust(\'' + esc(x.c.id) + '\')"><div class="mid"><b>' + esc(x.c.name) + '</b><small>' + sub + '</small></div><div class="amt num">' + right + '</div></div>';
+  const best = st.filter(x => x.vol > 0).sort((a, b) => b.vol - a.vol).slice(0, 5);
+  const slow = st.filter(x => x.b > 0 && x.quiet >= 30).sort((a, b) => b.quiet - a.quiet).slice(0, 8);
+  const sleep = st.filter(x => x.b <= 0 && x.idle >= 60 && x.idle < 9999).sort((a, b) => b.idle - a.idle).slice(0, 8);
+  const wd = [0, 1, 2, 3, 4, 5, 6].map(() => ({ u: 0, p: 0 }));
+  transactions.forEach(t => { const r = rawOf(t); if (!r) return; const d = new Date(r + 'T00:00:00').getDay(); if (isNaN(d)) return; if (t.type === 'Udhaar') wd[d].u += num(t.total); else wd[d].p += num(t.total); });
+  const mx = Math.max(1, ...wd.map(v => Math.max(v.u, v.p))), names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const busy = wd.map((v, i) => ({ i, t: v.u + v.p })).sort((a, b) => b.t - a.t)[0];
+  $('insBody').innerHTML = '<div class="ins-grid">' +
+    '<div class="card"><h3 class="tool-h">🏆 Best customers <span class="muted" style="font-weight:500;font-size:11.5px">(most credit business)</span></h3>' + (best.map(x => rowH(x, money(x.vol), 'Balance ' + money(x.b))).join('') || '<div class="muted">No data yet.</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">🐢 Slow payers <span class="muted" style="font-weight:500;font-size:11.5px">(30+ days, balance pending)</span></h3>' + (slow.map(x => rowH(x, '<span class="red">' + money(x.b) + '</span>', x.quiet + ' days since ' + (x.lastPay ? 'last payment' : 'credit'))).join('') || '<div class="muted">Great — nobody is slow right now. ✅</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">💤 Inactive customers <span class="muted" style="font-weight:500;font-size:11.5px">(no activity 60+ days, no balance)</span></h3>' + (sleep.map(x => rowH(x, x.idle + ' d', 'Last activity ' + fmtDate(x.last))).join('') || '<div class="muted">No inactive customers.</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">📅 Busiest weekday' + (busy && busy.t ? ': ' + names[busy.i] : '') + ' <span class="muted" style="font-weight:500;font-size:11.5px">(<span class="red">credit</span> / <span class="okc">collected</span>)</span></h3><div class="cbk-week">' + wd.map((v, i) => '<div><div class="pair"><i style="height:' + Math.max(2, Math.round(v.u / mx * 80)) + 'px;background:var(--red)"></i><i style="height:' + Math.max(2, Math.round(v.p / mx * 80)) + 'px;background:var(--ok)"></i></div><small>' + names[i] + '</small></div>').join('') + '</div></div></div>';
+}
+function renderSearch() {
+  const q = $('tsQ').value.trim().toLowerCase(), out = $('tsOut');
+  if (!q) { out.innerHTML = '<div class="empty"><b>Search everything</b>Customer ka naam, phone, school/business, item, rakam ya date likhein.</div>'; return; }
+  const bm = balMap(false);
+  const cs = customers.filter(c => [c.name, c.phone, c.org, c.owner, c.addr].join(' ').toLowerCase().includes(q)).slice(0, 15);
+  const ts = transactions.filter(t => { const c = custById(t.custId); return [c ? c.name : '', t.item, t.desc, t.total, t.date, t.rawDate].join(' ').toLowerCase().includes(q); }).sort((a, b) => (rawOf(b) || '').localeCompare(rawOf(a) || '')).slice(0, 40);
+  out.innerHTML = '<div class="card" style="margin-bottom:12px"><h3 class="tool-h">Customers (' + cs.length + ')</h3>' + (cs.map(c => '<div class="tx" style="cursor:pointer" onclick="toolOpenCust(\'' + esc(c.id) + '\')"><div class="mid"><b>' + esc(c.name) + '</b><small>' + esc([c.org, c.phone].filter(Boolean).join(' · ')) + '</small></div><div class="amt num ' + ((bm[c.id] || 0) > 0 ? 'red' : '') + '">' + money(bm[c.id] || 0) + '</div></div>').join('') || '<div class="muted">No customer found.</div>') + '</div>' +
+    '<div class="card"><h3 class="tool-h">Entries (' + ts.length + (ts.length === 40 ? '+' : '') + ')</h3>' + (ts.map(t => { const c = custById(t.custId); return '<div class="tx" style="cursor:pointer" onclick="toolOpenCust(\'' + esc(t.custId) + '\')"><div class="ico ' + (t.type === 'Udhaar' ? 'u' : 'p') + '">' + (t.type === 'Udhaar' ? '📕' : '📗') + '</div><div class="mid"><b>' + esc(c ? c.name : 'Unknown') + '</b><small>' + esc(t.date || '') + ' · ' + esc(t.item || t.desc || t.type) + '</small></div><div class="amt num ' + (t.type === 'Udhaar' ? 'red' : 'okc') + '">' + money(t.total) + '</div></div>'; }).join('') || '<div class="muted">No entry found.</div>') + '</div>';
+}
+// calculator (no eval: small safe parser)
+let calcExp = '';
+const CALC_KEYS = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '00', '0', '.', '='];
+$('calcGrid').innerHTML = CALC_KEYS.map(k => '<button class="' + ('÷×−+%'.includes(k) ? 'op' : k === '=' ? 'eq' : k === 'C' || k === '⌫' ? 'cl' : '') + '" onclick="calcKey(\'' + k + '\')">' + k + '</button>').join('');
+function calcEval(e) {
+  let x = e.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-').replace(/\s/g, '');
+  x = x.replace(/(\d+(?:\.\d+)?)([+\-])(\d+(?:\.\d+)?)%/g, '$1$2($1*$3/100)').replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+  if (!x || !/^[0-9+\-*/.()]+$/.test(x)) return null;
+  let i = 0;
+  const expr = () => { let v = term(); while (x[i] === '+' || x[i] === '-') { const o = x[i++], r = term(); v = o === '+' ? v + r : v - r; } return v; };
+  const term = () => { let v = factor(); while (x[i] === '*' || x[i] === '/') { const o = x[i++], r = factor(); v = o === '*' ? v * r : v / r; } return v; };
+  const factor = () => { if (x[i] === '-') { i++; return -factor(); } if (x[i] === '(') { i++; const v = expr(); if (x[i] !== ')') throw 0; i++; return v; } const m = /^\d*\.?\d+|^\d+\.?/.exec(x.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+  try { const v = expr(); return i === x.length && isFinite(v) ? Math.round(v * 1e8) / 1e8 : null; } catch (err) { return null; }
+}
+function calcShow() { $('calcExp').textContent = calcExp || ' '; const r = calcEval(calcExp); $('calcRes').textContent = r === null ? (calcExp ? '…' : '0') : r.toLocaleString('en-IN'); }
+function calcKey(k) {
+  if (k === 'C') calcExp = ''; else if (k === '⌫') calcExp = calcExp.slice(0, -1);
+  else if (k === '=') { const r = calcEval(calcExp); if (r !== null) calcExp = String(r); }
+  else calcExp += k;
+  calcShow();
+}
+function calcPrice() {
+  const a = num($('qcAmt').value), d = num($('qcDisc').value), t = num($('qcTax').value), da = a * d / 100, ta = (a - da) * t / 100;
+  $('qcOut').innerHTML = 'Discount: <b class="num">' + money(da) + '</b> · Tax: <b class="num">' + money(ta) + '</b><br><span style="font-size:20px">Final: <b class="num">' + money(a - da + ta) + '</b></span>';
+}
+
 // ---------- 3b. Aging report (read-only, calculated from existing entries) ----------
 function agingRows() {
   const today = localRaw(), rows = [];
@@ -2358,7 +2709,7 @@ function renderBackupInfo() { let l = null; try { l = localStorage.getItem('hh_l
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function downloadJsonBackup() {
   if (!loaded) return toast('Data is still loading, please wait', 'err');
-  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises }) };
+  const data = { app: 'hh-book-center', version: 2, exportedAt: new Date().toISOString(), data: clean({ customers, transactions, items, customCategories }), extra: clean({ expenses: extra.expenses, bills: extra.bills, promises: extra.promises, cash: extra.cash }) };
   saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'HH_BookCenter_Backup_' + localRaw() + '.json'); markBackup(); toast('✅ Backup downloaded');
 }
 function exportToExcel() {
@@ -2381,9 +2732,9 @@ function readRestoreFile(inp) {
     const d = j.data || j, ex = j.extra || {};
     if (!d || !(Array.isArray(d.customers) || Array.isArray(d.transactions) || Array.isArray(d.items))) { info.textContent = 'No customers / transactions found in this file.'; return; }
     const miss = (arr, cur, key) => toArr(arr).filter(x => x && !cur.some(c => String(c[key || 'id']) === String(x[key || 'id'])));
-    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {} };
-    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length;
-    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
+    pendingRestore = { customers: miss(d.customers, customers), transactions: miss(d.transactions, transactions), items: miss(d.items, items), expenses: miss(ex.expenses, extra.expenses), bills: miss(ex.bills, extra.bills), cats: toArr(d.customCategories).filter(x => !customCategories.includes(x)), promises: ex.promises || {}, cash: miss(ex.cash && ex.cash.entries, extra.cash.entries) };
+    const p = pendingRestore, n = p.customers.length + p.transactions.length + p.items.length + p.expenses.length + p.bills.length + p.cash.length;
+    info.innerHTML = n ? 'New items found: <b>' + p.customers.length + '</b> customers, <b>' + p.transactions.length + '</b> entries, <b>' + p.items.length + '</b> stock, <b>' + p.expenses.length + '</b> cash book entries, <b>' + p.bills.length + '</b> bills, <b>' + p.cash.length + '</b> new Cash Book entries.<br><button class="btn ok" style="margin-top:8px" onclick="applyRestore()">Add these</button>' : 'Everything in this backup is already in the app. Nothing to add.';
   };
   rd.readAsText(f);
 }
@@ -2391,7 +2742,7 @@ function applyRestore() {
   const p = pendingRestore; if (!p) return;
   showConfirm('Add from backup', 'Only items that are not in the app yet will be added. Existing data will not change.', () => {
     customers.push(...p.customers); transactions.push(...p.transactions); items.push(...p.items); p.cats.forEach(c => customCategories.push(c));
-    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
+    extra.expenses.push(...p.expenses); extra.bills.push(...p.bills); extra.cash.entries.push(...p.cash); Object.keys(p.promises).forEach(k => { if (!extra.promises[k]) extra.promises[k] = p.promises[k]; });
     if (sync()) { syncExtra(); pendingRestore = null; $('restoreInfo').textContent = '✅ Restore complete.'; $('restoreFile').value = ''; toast('✅ Restored'); }
   }, 'Yes, add them');
 }
