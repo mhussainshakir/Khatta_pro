@@ -620,6 +620,16 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   </div>
 </div>
 
+<div class="modal" id="khataLinkModal">
+  <div class="sheet">
+    <h3>🔗 Customer khata link</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Customer is link se apna hisaab (sirf parhne ke liye) dekh sakta hai: baqiya, saari entries aur payment ka number. Link mein hisaab ka aaj tak ka nuskha hota hai, naya hisaab bhejne ke liye dobara link banayein.</p>
+    <div class="fld"><label class="lbl" id="klInfo">Link</label><textarea id="klUrl" class="field" rows="4" readonly onclick="this.select()" style="font-size:12px"></textarea></div>
+    <div class="row"><button class="btn wa" onclick="khataLinkWa()">💬 Send on WhatsApp</button><button class="btn" onclick="khataLinkCopy()">📋 Copy link</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="klShare" onclick="khataLinkShare()">📤 Share...</button><button class="btn ghost" onclick="khataLinkOpen()">👁 Preview</button><button class="btn ghost" onclick="closeModal('khataLinkModal')">Close</button></div>
+  </div>
+</div>
+
 <div class="modal" id="expModal">
   <div class="sheet">
     <h3>Daily Cash Book entry</h3>
@@ -728,6 +738,7 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
               <button class="btn wa sm" onclick="sendWhatsAppKhata()">WhatsApp</button>
               <button class="btn ghost sm" onclick="openProfile(activeCustId)">Edit</button>
               <button class="btn brass sm" onclick="openPdfPreview()">PDF</button>
+              <button class="btn ghost sm" onclick="openKhataLink()">🔗 Link</button>
               <button class="btn red sm" onclick="deleteCustomer()">🗑 Delete</button>
             </div>
           </div>
@@ -2641,6 +2652,38 @@ function calcPrice() {
   const a = num($('qcAmt').value), d = num($('qcDisc').value), t = num($('qcTax').value), da = a * d / 100, ta = (a - da) * t / 100;
   $('qcOut').innerHTML = 'Discount: <b class="num">' + money(da) + '</b> · Tax: <b class="num">' + money(ta) + '</b><br><span style="font-size:20px">Final: <b class="num">' + money(a - da + ta) + '</b></span>';
 }
+
+// ---------- 6. Customer khata link (read-only statement, link carries the data; nothing is stored online) ----------
+let klCtx = null;
+async function khataEncode(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj)); let mode = 'p', buf = bytes;
+  try { if (window.CompressionStream) { const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); buf = new Uint8Array(await new Response(stream).arrayBuffer()); mode = 'z'; } } catch (e) { buf = bytes; mode = 'p'; }
+  let bin = ''; buf.forEach(b => { bin += String.fromCharCode(b); });
+  return mode + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function buildKhataLink(c, max) {
+  const all = transactions.filter(t => t.custId === c.id && !t.cleared).map((t, i) => [t, i]).sort((a, b) => (rawOf(a[0]) || '').localeCompare(rawOf(b[0]) || '') || a[1] - b[1]).map(x => x[0]);
+  const keep = all.slice(Math.max(0, all.length - max)), older = all.slice(0, all.length - keep.length);
+  const o = older.reduce((sum, t) => sum + (t.type === 'Udhaar' ? num(t.total) : -num(t.total)), 0), pr = extra.promises[c.id];
+  const obj = { v: 1, sh: [BILL_SHOP.name, BILL_SHOP.sub, BILL_SHOP.addr, BILL_SHOP.phones], n: c.name, at: localRaw(), o, e: keep.map(t => [rawOf(t), t.type === 'Udhaar' ? 'U' : 'P', num(t.total), [t.item, t.desc].filter(Boolean).join(' · ').slice(0, 60)]) };
+  if (pr && pr.date) obj.pr = pr.date;
+  if (PAY_ACCOUNT && PAY_ACCOUNT.number) obj.pay = [PAY_ACCOUNT.method, PAY_ACCOUNT.number, PAY_ACCOUNT.name];
+  return { url: location.origin + '/khata.html#' + await khataEncode(obj), count: keep.length, total: all.length };
+}
+async function openKhataLink() {
+  const c = custById(activeCustId); if (!c) return;
+  let max = 120, r = await buildKhataLink(c, max);
+  while (r.url.length > 6500 && max > 20) { max -= 20; r = await buildKhataLink(c, max); }   // keep the link short enough for WhatsApp
+  const bal = sumT(transactions.filter(t => t.custId === c.id && !t.cleared)).b;
+  klCtx = { c, url: r.url, bal };
+  $('klUrl').value = r.url; $('klInfo').textContent = 'Link for ' + c.name + ' · ' + r.count + (r.total > r.count ? ' of ' + r.total : '') + ' entries · Balance ' + money(bal);
+  $('klShare').hidden = !navigator.share; openModal('khataLinkModal');
+}
+const khataLinkMsg = () => 'Assalam o Alaikum *' + klCtx.c.name + '*,\n' + (klCtx.bal > 0 ? 'Aap ka baqiya *' + money(klCtx.bal) + '* hai. ' : '') + 'Apna poora khata is link par dekh sakte hain:\n' + klCtx.url + '\n\n_' + BILL_SHOP.name + '_';
+function khataLinkWa() { if (!klCtx) return; const t = khataLinkMsg(); if (klCtx.c.phone) openWhatsApp(klCtx.c.phone, t); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); }
+function khataLinkCopy() { if (!klCtx) return; const done = () => toast('✅ Link copied'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(klCtx.url).then(done, () => { $('klUrl').select(); document.execCommand('copy'); done(); }); else { $('klUrl').select(); document.execCommand('copy'); done(); } }
+function khataLinkShare() { if (klCtx && navigator.share) navigator.share({ title: 'Khata - ' + klCtx.c.name, text: khataLinkMsg() }).catch(() => {}); }
+function khataLinkOpen() { if (klCtx) window.open(klCtx.url, '_blank'); }
 
 // ---------- 3b. Aging report (read-only, calculated from existing entries) ----------
 function agingRows() {
