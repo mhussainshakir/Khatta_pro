@@ -2094,13 +2094,19 @@ function renderTransactions() {
   renderPhotocopyTotals(c);
   updateCustomerHeader();
 }
-// ---- photocopy total per section (only entries whose item is Photocopy) ----
-const isPhotocopyItem = t => t.type === 'Udhaar' && /photo\s*-?\s*cop|photostat/i.test(String(t.item || ''));
+// ---- photocopy total per section: every Photocopy entry of that section (cleared ones included), qty added up ----
+const isPhotocopyItem = t => t && t.type === 'Udhaar' && /(photo|foto)\s*[-_.]?\s*(cop|stat|kapi)/i.test(String(t.item || ''));
 function renderPhotocopyTotals(c) {
   const box = $('pcInfo'); if (!c) { box.hidden = true; return; }
-  const rows = secs(c).map(x => ({ id: x.id, name: x.name, qty: tOf(c.id, x.id).filter(isPhotocopyItem).reduce((a, t) => a + num(t.qty), 0) }));
+  const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
+  const mine = transactions.filter(t => String(t.custId) === String(c.id) && isPhotocopyItem(t));
+  const rows = secs(c).map(x => {
+    const l = mine.filter(t => (t.sectionId || 'main') === x.id);
+    const all = l.reduce((a, t) => a + num(t.qty), 0), old = l.filter(t => t.cleared).reduce((a, t) => a + num(t.qty), 0);
+    return { id: x.id, name: x.name, all, old };
+  });
   box.hidden = false;
-  box.innerHTML = '<h4>🖨️ Photocopy total (section wise)</h4>' + rows.map(r => '<div class="pc-row' + (r.id === sid ? ' cur' : '') + '"><span>' + esc(r.name) + '</span><b class="num">' + (Math.round(r.qty * 100) / 100).toLocaleString('en-IN') + ' copies</b></div>').join('');
+  box.innerHTML = '<h4>🖨️ Photocopy total (section wise)</h4>' + rows.map(r => '<div class="pc-row' + (r.id === sid ? ' cur' : '') + '"><span>' + esc(r.name) + (r.old ? ' <small class="muted">(cleared ' + fmt(r.old) + ' included)</small>' : '') + '</span><b class="num">' + fmt(r.all) + ' copies</b></div>').join('');
 }
 $('txChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { txFilter = c.dataset.f; renderTransactions(); } });
 $('transBody').addEventListener('click', e => {
