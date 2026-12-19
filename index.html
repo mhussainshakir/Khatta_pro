@@ -466,7 +466,8 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
 @media (max-width:760px){.ins-grid{grid-template-columns:1fr}}
 .ins-grid h3,.tool-h{font-size:15px;margin-bottom:6px}
 
-/* ===== Photostate counter + Rate list ===== */
+/* ===== Rate list + ledger photocopy totals ===== */
+.pc-box{border:1px solid var(--line);background:var(--card,#fff);border-radius:12px;padding:10px 12px;margin:0 0 10px}.pc-box h4{margin:0 0 6px;font-size:13px}.pc-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:13px;border-top:1px solid var(--line)}.pc-row:first-of-type{border-top:0}.pc-row.cur{font-weight:800}.pc-row b{white-space:nowrap}
 .cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:12px}
 .cp-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
 .cp-card.has{border-color:var(--green-2)}
@@ -648,27 +649,6 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
   </div>
 </div>
 
-<div class="modal" id="cpSetModal">
-  <div class="sheet">
-    <h3>⚙ Photostate rates</h3>
-    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Rate = customer se kitna lena hai. Cost = ek piece par aap ka kharch (kagaz + toner), isi se munafa nikalta hai.</p>
-    <div class="cp-sethead"><span></span><span>Service</span><span>Rate</span><span>Cost</span><span></span></div>
-    <div id="cpSetBody"></div>
-    <button class="btn ghost sm" onclick="cpSetAdd()">＋ Add service</button>
-    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCopySet()">Save</button><button class="btn ghost" onclick="closeModal('cpSetModal')">Cancel</button></div>
-  </div>
-</div>
-
-<div class="modal" id="cpCustomModal">
-  <div class="sheet">
-    <h3>✍ Custom entry</h3>
-    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Bulk kaam ya khas rate ke liye: quantity aur apna rate likhein.</p>
-    <div class="fld"><label class="lbl">Service</label><select id="cpcSvc" class="field" onchange="cpcFill()"></select></div>
-    <div class="row"><div class="fld"><label class="lbl">Quantity</label><input type="number" id="cpcQty" class="field" inputmode="numeric"></div><div class="fld"><label class="lbl">Rate per piece (Rs.)</label><input type="number" id="cpcPrice" class="field" inputmode="decimal"></div></div>
-    <div class="row" style="margin-top:12px"><button class="btn ok" onclick="saveCopyCustom()">Add</button><button class="btn ghost" onclick="closeModal('cpCustomModal')">Cancel</button></div>
-  </div>
-</div>
-
 <div class="modal" id="rtItemModal">
   <div class="sheet">
     <h3 id="rtItemTitle">Rate list item</h3>
@@ -768,7 +748,6 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
             <button class="home-shortcut" onclick="showView('cbook')"><span aria-hidden="true">💰</span>Cash book</button>
             <button class="home-shortcut" onclick="openCbk(null,'in')"><span aria-hidden="true">＋</span>Cash in / out</button>
             <button class="home-shortcut" onclick="showView('tools')"><span aria-hidden="true">🧰</span>Smart tools</button>
-            <button class="home-shortcut" onclick="showView('copy')"><span aria-hidden="true">🖨️</span>Copy counter</button>
             <button class="home-shortcut" onclick="showView('rates')"><span aria-hidden="true">🏷️</span>Rate list</button>
           </div>
         </div>
@@ -792,7 +771,6 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
           <button class="tile" onclick="showView('wasooli')"><div class="ic">💸</div><b>Collections List</b><small>Who owes you money, WhatsApp reminders</small></button>
           <button class="tile" onclick="showView('cbook')"><div class="ic">💰</div><b>Cash Book</b><small>Separate cash in / out, time, balance, cash count</small></button>
           <button class="tile" onclick="showView('tools')"><div class="ic">🧰</div><b>Smart Tools</b><small>Day report, insights, search, calculator</small></button>
-          <button class="tile" onclick="showView('copy')"><div class="ic">🖨️</div><b>Photostate Counter</b><small>Tap to count copies, daily income and profit</small></button>
           <button class="tile" onclick="showView('rates')"><div class="ic">🏷️</div><b>Rate List</b><small>Price catalogue, bulk change, customer link</small></button>
           <button class="tile" onclick="showView('cashbook')"><div class="ic">🧾</div><b>Old Daily Cash Book</b><small>Earlier version, kept as it was</small></button>
           <button class="tile" onclick="showView('aging')"><div class="ic">⏳</div><b>Aging Report</b><small>How old each outstanding balance is</small></button>
@@ -843,6 +821,7 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
             <div class="stat b"><small>Balance</small><b class="num" id="sumBalance">0</b></div>
           </div>
           <div id="allSecInfo" class="muted" style="font-size:12px;margin:-4px 0 10px" hidden></div>
+          <div id="pcInfo" class="pc-box" hidden></div>
           <div id="promiseChip" style="margin-bottom:10px"></div>
 
           <div class="entry">
@@ -1135,24 +1114,12 @@ label.lbl{margin-bottom:6px;color:var(--muted);font-size:12px;letter-spacing:.01
     </div></div>
   </section>
 
-  <section class="view" id="v-copy">
-    <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🖨️ Photostate Counter</h1><button class="btn" onclick="openCopySet()">⚙ Rates</button></header>
-    <div class="scroll"><div class="wrap">
-      <div class="row" style="align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Date</label><input type="date" id="cpDate" class="field" onchange="renderCopy()"></div><div class="chips" style="flex:2"><button class="chip" onclick="cpShift(-1)">← Previous</button><button class="chip" onclick="cpToday()">Today</button><button class="chip" onclick="cpShift(1)">Next →</button></div></div>
-      <div id="cpTop"></div>
-      <div class="cp-grid" id="cpGrid"></div>
-      <div class="chips" style="margin:12px 0"><button class="chip" onclick="copyUndoLast()">↩ Undo last</button><button class="chip" onclick="openCopyCustom()">✍ Custom entry</button><button class="chip" onclick="copyToCash()">💰 Send to Cash Book</button><button class="chip" onclick="copyShare()">📤 Share day</button></div>
-      <div id="cpHist"></div>
-    </div></div>
-  </section>
-
   <section class="view" id="v-rates">
     <header class="appbar"><button class="btn" onclick="goHome()">← Home</button><h1>🏷️ Rate List</h1><button class="btn" onclick="openRateItem()">+ Item</button></header>
     <div class="scroll"><div class="wrap">
       <div id="rtTop"></div>
       <div class="chips" style="margin:12px 0">
         <button class="chip" onclick="openRateBulk()">⚖ Change many prices</button>
-        <button class="chip" onclick="rtImportCopy()">📥 Import photostate rates</button>
         <button class="chip" onclick="rtShareText()">📤 Share on WhatsApp</button>
         <button class="chip" onclick="openRateLink()">🔗 Customer link</button>
         <button class="chip" onclick="openRateMeta()">✏️ Title &amp; note</button>
@@ -1609,7 +1576,6 @@ function renderCurrent() {
     case 'cashbook': renderCashbook(); break;
     case 'cbook': renderCbk(); break;
     case 'tools': renderTools(); break;
-    case 'copy': renderCopy(); break;
     case 'rates': renderRates(); break;
     case 'bill': renderBillList(); break;
     case 'inbox': renderInboxList(); break;
@@ -2125,7 +2091,16 @@ function renderTransactions() {
   const c = custById(activeCustId), tot = sumT(tOf(activeCustId, null)).b;
   $('allSecInfo').hidden = !(c && (c.sections || []).length); $('allSecInfo').textContent = 'Combined balance of all sections: ' + money(tot);
   $('clearAllSection').hidden = !all.length;
+  renderPhotocopyTotals(c);
   updateCustomerHeader();
+}
+// ---- photocopy total per section (only entries whose item is Photocopy) ----
+const isPhotocopyItem = t => t.type === 'Udhaar' && /photo\s*-?\s*cop|photostat/i.test(String(t.item || ''));
+function renderPhotocopyTotals(c) {
+  const box = $('pcInfo'); if (!c) { box.hidden = true; return; }
+  const rows = secs(c).map(x => ({ id: x.id, name: x.name, qty: tOf(c.id, x.id).filter(isPhotocopyItem).reduce((a, t) => a + num(t.qty), 0) }));
+  box.hidden = false;
+  box.innerHTML = '<h4>🖨️ Photocopy total (section wise)</h4>' + rows.map(r => '<div class="pc-row' + (r.id === sid ? ' cur' : '') + '"><span>' + esc(r.name) + '</span><b class="num">' + (Math.round(r.qty * 100) / 100).toLocaleString('en-IN') + ' copies</b></div>').join('');
 }
 $('txChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { txFilter = c.dataset.f; renderTransactions(); } });
 $('transBody').addEventListener('click', e => {
@@ -2820,108 +2795,13 @@ function khataLinkCopy() { if (!klCtx) return; const done = () => toast('✅ Lin
 function khataLinkShare() { if (klCtx && navigator.share) navigator.share({ title: 'Khata - ' + klCtx.c.name, text: khataLinkMsg() }).catch(() => {}); }
 function khataLinkOpen() { if (klCtx) window.open(klCtx.url, '_blank'); }
 
-// ---------- 7. Photostate counter ----------
-const COPY_DEFAULTS = [
-  { id: 'bw', name: 'B/W Photocopy', ico: '📄', rate: 3, cost: 1 },
-  { id: 'col', name: 'Color Photocopy', ico: '🎨', rate: 20, cost: 7 },
-  { id: 'pbw', name: 'B/W Print', ico: '🖨️', rate: 5, cost: 1.5 },
-  { id: 'pcol', name: 'Color Print', ico: '🌈', rate: 25, cost: 8 },
-  { id: 'scan', name: 'Scan', ico: '📠', rate: 10, cost: 0 },
-  { id: 'lam', name: 'Lamination', ico: '🧊', rate: 50, cost: 20 },
-  { id: 'bind', name: 'Binding', ico: '📚', rate: 100, cost: 40 }
-];
-let cpTimer = null, cpRows = [];
-const cpUndo = [];
+// ---------- shared helpers (the old photostate counter screen was removed; its saved data is left untouched) ----------
 const round2 = n => Math.round(num(n) * 100) / 100;
 const cpy = () => extra.copy || (extra.copy = { services: [], days: {}, cashSent: {} });
-const copySvcs = () => cpy().services.length ? cpy().services : COPY_DEFAULTS;
-const cpDate = () => $('cpDate').value || localRaw();
 function extraGuard() {
   if (readOnly) { toast('View-only account: changes are not allowed', 'err'); return false; }
   if (!extraLoaded) { toast('Data is still loading, please wait', 'err'); return false; }
   return true;
-}
-// taps are saved together a moment later (one upload for many taps)
-function copySyncSoon() { dirtyExtra = true; clearTimeout(cpTimer); cpTimer = setTimeout(copyFlush, 700); setSync(); }
-function copyFlush() { if (!cpTimer) return; clearTimeout(cpTimer); cpTimer = null; syncExtra(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) copyFlush(); });
-window.addEventListener('pagehide', copyFlush);
-function copyTotals(d) {
-  const day = cpy().days[d] || {}; let q = 0, a = 0, c = 0;
-  Object.keys(day).forEach(k => { q += num(day[k].q); a += num(day[k].a); c += num(day[k].c); });
-  return { q, a: round2(a), c: round2(c), p: round2(a - c), day };
-}
-function copyAdd(sid, n, rate) {
-  if (!extraGuard()) return;
-  const sv = copySvcs().find(x => x.id === sid); if (!sv) return;
-  const d = cpDate(), days = cpy().days, day = days[d] || (days[d] = {}), cur = day[sid] || { q: 0, a: 0, c: 0 };
-  const q = cur.q + n;
-  if (q < 0) { if (!Object.keys(day).length) delete days[d]; return toast('Count is already zero', 'err'); }
-  cpUndo.push({ d, sid, prev: day[sid] ? Object.assign({}, day[sid]) : null }); if (cpUndo.length > 40) cpUndo.shift();
-  if (q === 0) delete day[sid];
-  else day[sid] = { q, a: Math.max(0, round2(cur.a + n * (rate == null ? num(sv.rate) : num(rate)))), c: Math.max(0, round2(cur.c + n * num(sv.cost))) };
-  if (!Object.keys(day).length) delete days[d];
-  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-  copySyncSoon(); renderCopy();
-}
-function copyUndoLast() {
-  if (!extraGuard()) return;
-  const u = cpUndo.pop(); if (!u) return toast('Nothing to undo', 'err');
-  const days = cpy().days, day = days[u.d] || (days[u.d] = {});
-  if (u.prev) day[u.sid] = u.prev; else delete day[u.sid];
-  if (!Object.keys(day).length) delete days[u.d];
-  copySyncSoon(); $('cpDate').value = u.d; renderCopy(); toast('↩ Undone');
-}
-const cpToday = () => { $('cpDate').value = localRaw(); renderCopy(); };
-function cpShift(n) { const dt = new Date(cpDate() + 'T00:00:00'); dt.setDate(dt.getDate() + n); $('cpDate').value = localRaw(dt); renderCopy(); }
-function renderCopy() {
-  if (!$('cpDate').value) $('cpDate').value = localRaw();
-  const d = cpDate(), tt = copyTotals(d), svcs = copySvcs(), c = cpy(), sent = num(c.cashSent[d]);
-  $('cpTop').innerHTML = '<div class="cbk-hero"><div class="top"><div><small>' + dayLabel(d) + '</small><div class="t">Photostate income</div></div><span class="cbk-count">' + tt.q + ' pieces</span></div><div class="cbk-bal num">' + money(tt.a) + '</div><div class="cbk-eq"><div><small>Cost (estimate)</small><b class="num">' + money(tt.c) + '</b></div><div><small>Profit</small><b class="num">' + money(tt.p) + '</b></div><div><small>Sent to Cash Book</small><b class="num">' + money(sent) + '</b></div></div></div>';
-  $('cpGrid').innerHTML = svcs.map(sv => {
-    const x = tt.day[sv.id] || { q: 0, a: 0 }, id = esc(sv.id);
-    return '<div class="cp-card' + (x.q ? ' has' : '') + '"><div class="cp-top"><span class="cp-ico">' + esc(sv.ico || '🖨️') + '</span><div><b>' + esc(sv.name) + '</b><small>' + money(sv.rate) + ' each</small></div></div><div class="cp-cnt num">' + x.q + '</div><div class="cp-amt num">' + money(x.a) + '</div>' +
-      '<div class="cp-btns"><button class="m" data-cp="' + id + '" data-n="-1">−1</button><button class="big" data-cp="' + id + '" data-n="1">+1</button><button data-cp="' + id + '" data-n="5">+5</button><button data-cp="' + id + '" data-n="10">+10</button></div></div>';
-  }).join('');
-  // history + month summary
-  const mk = d.slice(0, 7); let mq = 0, ma = 0, mc = 0, md = 0;
-  Object.keys(c.days).forEach(k => { if (k.slice(0, 7) !== mk) return; const t = copyTotals(k); mq += t.q; ma += t.a; mc += t.c; md++; });
-  const kp = (l, v, cls) => '<div class="kpi"><small>' + l + '</small><b class="num ' + (cls || '') + '">' + v + '</b></div>';
-  const rows = Object.keys(c.days).sort().reverse().slice(0, 30).map(k => { const t = copyTotals(k); return '<div class="tx" style="cursor:pointer" data-day="' + k + '"><div class="mid"><b>' + dayLabel(k) + '</b><small>' + t.q + ' pieces</small></div><div class="amt num">' + money(t.a) + '<small>Profit ' + money(t.p) + '</small></div></div>'; }).join('');
-  $('cpHist').innerHTML = '<div class="kpis">' + kp('This month income', money(ma), 'okc') + kp('This month profit', money(round2(ma - mc))) + kp('Pieces', mq) + kp('Average / day', md ? money(ma / md) : money(0)) + '</div>' +
-    '<div class="card" style="padding:4px 14px"><h3 style="font-size:15px;padding:10px 0 2px">Recent days</h3>' + (rows || '<div class="empty"><b>No counts yet</b>Upar kisi service ka +1 dabayein.</div>') + '</div>';
-}
-$('cpGrid').addEventListener('click', e => { const b = e.target.closest('button[data-cp]'); if (b) copyAdd(b.dataset.cp, +b.dataset.n); });
-$('cpHist').addEventListener('click', e => { const r = e.target.closest('[data-day]'); if (r) { $('cpDate').value = r.dataset.day; renderCopy(); window.scrollTo(0, 0); } });
-function openCopySet() { cpRows = copySvcs().map(x => Object.assign({}, x)); cpSetDraw(); openModal('cpSetModal'); }
-function cpSetDraw() {
-  $('cpSetBody').innerHTML = cpRows.map((r, i) => '<div class="cp-set"><input class="field ico" maxlength="4" value="' + esc(r.ico || '') + '" data-i="' + i + '" data-f="ico"><input class="field" value="' + esc(r.name) + '" data-i="' + i + '" data-f="name" placeholder="Service name"><input class="field" type="number" inputmode="decimal" value="' + esc(r.rate) + '" data-i="' + i + '" data-f="rate"><input class="field" type="number" inputmode="decimal" value="' + esc(r.cost) + '" data-i="' + i + '" data-f="cost"><button class="btn ghost sm" data-del="' + i + '" aria-label="Remove">🗑</button></div>').join('');
-}
-$('cpSetBody').addEventListener('input', e => { const t = e.target; if (t.dataset.f) cpRows[+t.dataset.i][t.dataset.f] = (t.dataset.f === 'rate' || t.dataset.f === 'cost') ? num(t.value) : t.value; });
-$('cpSetBody').addEventListener('click', e => { const b = e.target.closest('button[data-del]'); if (b) { cpRows.splice(+b.dataset.del, 1); cpSetDraw(); } });
-function cpSetAdd() { cpRows.push({ id: 's' + newId(), name: '', ico: '🖨️', rate: 0, cost: 0 }); cpSetDraw(); }
-function saveCopySet() {
-  const rows = cpRows.filter(r => String(r.name).trim()).map(r => ({ id: r.id, name: String(r.name).trim(), ico: r.ico || '🖨️', rate: num(r.rate), cost: num(r.cost) }));
-  if (!rows.length) return toast('Add at least one service', 'err'); if (!extraGuard()) return;
-  cpy().services = rows; if (syncExtra()) { closeModal('cpSetModal'); renderCopy(); toast('✅ Rates saved'); }
-}
-function openCopyCustom() { $('cpcSvc').innerHTML = copySvcs().map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join(''); $('cpcQty').value = 1; cpcFill(); openModal('cpCustomModal'); }
-function cpcFill() { const x = copySvcs().find(v => v.id === $('cpcSvc').value); $('cpcPrice').value = x ? x.rate : 0; }
-function saveCopyCustom() { const q = Math.round(num($('cpcQty').value)); if (!(q > 0)) return toast('Enter quantity', 'err'); copyAdd($('cpcSvc').value, q, num($('cpcPrice').value)); closeModal('cpCustomModal'); }
-function copyToCash() {
-  if (!extraGuard()) return; copyFlush();
-  const d = cpDate(), tt = copyTotals(d), sent = num(cpy().cashSent[d]), diff = round2(tt.a - sent);
-  if (diff <= 0) return toast(tt.a ? 'Already sent to Cash Book' : 'No income to send', 'err');
-  showConfirm('Send to Cash Book', money(diff) + ' photostate income (' + fmtDate(d) + ') will be added to the Cash Book as Cash In.', () => {
-    cbk().entries.push({ id: newId(), ts: Date.now(), kind: 'in', amount: diff, cat: 'Sale', mode: 'Cash', party: 'Photostate', note: 'Photostate income ' + fmtDate(d) + (sent ? ' (additional)' : ''), date: d, time: nowTime() });
-    cpy().cashSent[d] = tt.a;
-    if (syncExtra()) { toast('✅ Added to Cash Book'); renderCopy(); }
-  }, 'Yes, add');
-}
-function copyShare() {
-  const d = cpDate(), tt = copyTotals(d), svcs = copySvcs();
-  const lines = svcs.filter(x => tt.day[x.id]).map(x => '• ' + x.name + ': ' + tt.day[x.id].q + ' = ' + money(tt.day[x.id].a)).join('\n');
-  window.open('https://wa.me/?text=' + encodeURIComponent('*HASSAN HUSSAIN BOOK CENTER*\n*Photostate report — ' + fmtDate(d) + '*\n------------------------------\n' + (lines || 'No work counted') + '\n------------------------------\nPieces: ' + tt.q + '\n*Income: ' + money(tt.a) + '*\nEstimated profit: ' + money(tt.p)), '_blank');
 }
 
 // ---------- 8. Rate list / price catalogue ----------
@@ -2945,7 +2825,7 @@ function renderRates() {
   const row = it => { const ch = it.prev != null && num(it.prev) !== num(it.price) && it.changed ? '<span class="rt-chg" style="color:' + (num(it.price) > num(it.prev) ? 'var(--red)' : 'var(--ok)') + '">' + (num(it.price) > num(it.prev) ? '▲ was ' : '▼ was ') + money(it.prev) + ' · ' + fmtDate(it.changed) + '</span>' : '';
     return '<div class="tx"><div class="mid"><b>' + esc(it.name) + '</b><small>' + esc([it.unit, it.note].filter(Boolean).join(' · ')) + '</small>' + ch + '</div><div class="amt num">' + money(it.price) + '</div><div class="acts"><button class="btn ghost sm" data-redit="' + esc(String(it.id)) + '" aria-label="Edit">✏️</button><button class="btn ghost sm" data-rdel="' + esc(String(it.id)) + '" aria-label="Delete">🗑</button></div></div>'; };
   $('rtList').innerHTML = groups.map(g => '<div class="card" style="padding:4px 14px;margin-bottom:12px"><h3 style="font-size:15px;padding:10px 0 2px">' + esc(g[0]) + '</h3>' + g[1].map(row).join('') + '</div>').join('') ||
-    '<div class="card"><div class="empty"><b>' + (r.items.length ? 'No item found' : 'Rate list is empty') + '</b>' + (r.items.length ? 'Try another search.' : 'Pehla item daalein, ya photostate counter ke rate import karein.') + '<br><br><button class="btn" onclick="openRateItem()">＋ Add first item</button> <button class="btn ghost" onclick="rtImportCopy()">📥 Import photostate rates</button></div></div>';
+    '<div class="card"><div class="empty"><b>' + (r.items.length ? 'No item found' : 'Rate list is empty') + '</b>' + (r.items.length ? 'Try another search.' : 'Pehla item daalein.') + '<br><br><button class="btn" onclick="openRateItem()">＋ Add first item</button></div></div>';
 }
 $('rtCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { rtCat = b.dataset.c; renderRates(); } });
 $('rtList').addEventListener('click', e => {
@@ -2995,12 +2875,6 @@ function applyRateBulk() {
     r.forEach(x => { x[0].prev = num(x[0].price); x[0].changed = localRaw(); x[0].price = x[1]; });
     if (syncExtra()) { closeModal('rtBulkModal'); renderRates(); toast('✅ Prices updated'); }
   }, 'Yes, change');
-}
-function rtImportCopy() {
-  if (!extraGuard()) return; const have = new Set(rt().items.map(i => String(i.name).toLowerCase())); let n = 0;
-  copySvcs().forEach(sv => { if (have.has(String(sv.name).toLowerCase())) return; rt().items.push({ id: newId(), cat: 'Photostate & Printing', name: sv.name, unit: /copy|print|scan/i.test(sv.name) ? 'per page' : 'each', price: num(sv.rate), note: '' }); n++; });
-  if (!n) return toast('Photostate rates are already in the list', 'err');
-  if (syncExtra()) { renderRates(); toast('✅ ' + n + ' items imported'); }
 }
 function openRateMeta() { $('rtMetaTitle').value = rt().title; $('rtMetaNote').value = rt().note || ''; openModal('rtMetaModal'); }
 function saveRateMeta() { if (!extraGuard()) return; rt().title = $('rtMetaTitle').value.trim() || 'Rate List'; rt().note = $('rtMetaNote').value.trim(); if (syncExtra()) { closeModal('rtMetaModal'); renderRates(); toast('✅ Saved'); } }
@@ -3181,13 +3055,23 @@ function billHtml(b, mm) {
     '<hr><div class="c"><div class="ty">' + esc(BILL_SHOP.thanks) + '</div><div class="stars">* * * * *</div></div></div>';
 }
 function billPrint(b) {
-  const mm = billPaper(), f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  // Thermal printers can only print inside a narrower "printable width" than the paper (80mm paper ~72mm, 58mm paper ~48mm),
+  // so the receipt is laid out in that width and given extra blank space at the bottom before the cutter.
+  const mm = billPaper(), pw = mm === '58' ? 48 : 72, f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + mm + 'mm;height:300px;border:0;visibility:hidden';
   document.body.appendChild(f);
   const d = f.contentWindow.document; d.open();
-  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Bill ' + billNoTxt(b) + '</title><style>@page{size:' + mm + 'mm auto;margin:0}html,body{margin:0;padding:0;background:#fff}' + billCss(mm) + '</style></head><body>' + billHtml(b, mm) + '</body></html>');
+  const fit = 'html,body{width:' + mm + 'mm;height:auto;overflow:visible}.rc{width:' + pw + 'mm;margin:0 auto;padding:2mm 1mm 14mm;overflow:hidden;page-break-inside:avoid;break-inside:avoid}' +
+    '.rc table{table-layout:fixed}.rc td,.rc th,.rc .who,.rc .note,.rc .addr{overflow-wrap:anywhere;word-break:break-word}.rc .grand,.rc .tot,.rc .meta{gap:4px}.rc .grand span,.rc .tot span{min-width:0}';
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Bill ' + billNoTxt(b) + '</title><style id="pg">@page{size:' + mm + 'mm auto;margin:0}html,body{margin:0;padding:0;background:#fff}' + billCss(mm) + fit + '</style></head><body>' + billHtml(b, mm) + '</body></html>');
   d.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Could not open the print screen', 'err'); } setTimeout(() => f.remove(), 60000); }, 350);
+  setTimeout(() => {
+    try {
+      const rc = d.querySelector('.rc'); const h = rc ? Math.ceil(rc.getBoundingClientRect().height * 25.4 / 96) + 3 : 0;
+      if (h > 20) { const st = d.createElement('style'); st.textContent = '@page{size:' + mm + 'mm ' + h + 'mm;margin:0}'; d.head.appendChild(st); }
+    } catch (e) {}
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Could not open the print screen', 'err'); } setTimeout(() => f.remove(), 60000); }, 150);
+  }, 350);
 }
 async function billPdf(b) {
   if (typeof html2pdf === 'undefined') return toast('PDF library did not load - check your internet', 'err');
